@@ -60,6 +60,7 @@ import { registerHazchemRoutes } from "./routes/hazchem.js";
 import { registerIncidentRoutes } from "./routes/incidents.js";
 import { registerNurtureRoutes, reviewCron } from "./routes/nurture.js";
 import { registerUpcomingRoutes } from "./routes/upcoming.js"; // update 125
+import { registerWorkOrderRoutes } from "./routes/workorders.js"; // update 126
 import { registerReviewRoutes, registerPublicReviewRoutes } from "./routes/reviews.js"; // update 115
 import { registerCustomerReportRoutes, customerSyncCron } from "./routes/custreport.js"; // update 116
 import { registerRoutePlanRoutes } from "./routes/routeplan.js";
@@ -143,6 +144,7 @@ registerThirdPartyRoutes(appRouter);       // update 97: third party reports (re
 registerAlertRoutes(appRouter);            // update 99: More tiles numbers
 registerHazchemRoutes(appRouter);          // update 100: hazardous chemicals register (SDS + labels)
 registerIncidentRoutes(appRouter);         // update 101: incident and near-miss reports
+registerWorkOrderRoutes(appRouter);        // update 126: job sheets from a company
 registerUpcomingRoutes(appRouter);         // update 125: what's coming up for a customer
 registerNurtureRoutes(appRouter);          // update 102: customer nurture (reviews, lapsed customers)
 registerRoutePlanRoutes(appRouter);        // update 103: best order for the day

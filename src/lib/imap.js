@@ -171,6 +171,7 @@ export class ImapClient {
         else if (k === "FLAGS") o.flags = Array.isArray(v) ? v.map(String) : [];
         else if (k.startsWith("BODY[HEADER")) o.header = toBytes(v);
         else if (k.startsWith("BODY[TEXT]")) o.text = toBytes(v);
+        else if (k === "BODY[]") o.body = toBytes(v); // update 126: the whole message (attachments)
       }
       if (o.uid) out.push(o);
     }

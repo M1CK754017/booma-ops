@@ -204,7 +204,7 @@
     const seq = routeSeq;
     const init = { method: opts.method || "GET", headers: {}, credentials: "same-origin" };
     if (opts.body !== undefined) {
-      if (opts.raw) { init.body = opts.body; init.headers["Content-Type"] = opts.contentType; }
+      if (opts.raw) { init.body = opts.body; if (opts.contentType) init.headers["Content-Type"] = opts.contentType; } // a FormData sets its own
       else { init.body = JSON.stringify(opts.body); init.headers["Content-Type"] = "application/json"; }
     }
     const res = await fetch(path, init);
@@ -5626,6 +5626,7 @@
     app.innerHTML = '<h1 class="tiles-h1">More</h1>' +
       group("Work", [
         mgr ? tile("#/activity", "sparkle", "Activity") : "", // update 108
+        mgr ? tile("#/work-orders", "jobs", "Work orders") : "", // update 126: job sheets from a company
         tile("#/todo", "check", "To do", { key: "todo" }),
         tile("#/reports/drafts", "reports", "Reports in progress", { key: "reportsLate" }),
         tile("#/quotes/open", "quotes", "Quotes", { key: "quotesOpen" }),
@@ -5752,6 +5753,7 @@
     return [
       [h.setupLeft || 0, (h.setupLeft === 1 ? "Setup step" : "Setup steps") + " left before you start", "#/setup", "Finish", "warn"], // update 69
       [a.emailLeads || 0, (a.emailLeads === 1 ? "New lead" : "New leads") + " by email not answered", "#/inbox/leads", "Reply", "danger"], // update 122
+      [a.workOrderJobs || 0, (a.workOrderJobs === 1 ? "Job" : "Jobs") + " from a company's job sheets to set up", "#/work-orders", "Check", "warn"], // update 126
       [a.emailsWaiting || 0, (a.emailsWaiting === 1 ? "Email" : "Emails") + " waiting more than a day for a reply", "#/inbox/waiting", "Open", "warn"], // update 122
       [ME.sopsToSign || 0, (ME.sopsToSign === 1 ? "SOP" : "SOPs") + " for you to read and sign", "#/sops", "Sign", "warn"], // update 78
       [ME.realUser ? 0 : (ME.hrToDo || 0), (ME.hrToDo === 1 ? "HR item" : "HR items") + " for you to read and sign", "#/hr/me", "Open", "warn"], // update 82/83
@@ -7371,6 +7373,7 @@
   function agreementHtml(j, modal) {
     const x = modal.extra || {}, a = x.agreement;
     if (!x.agreementLoaded || !j.contactId || (!a && !termiteJob(j))) return "";
+    if (!a && x.paper && x.paper.workOrder) return ""; // update 126: a company's job – the company has its own agreement with the customer
     const day = (iso) => new Date(iso).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", day: "numeric", month: "short" });
     if (a && a.status === "signed") {
       return '<div class="agr-row ok">' + icon("check", 16) + "<span><strong>Agreement signed</strong> · " + esc(a.number) + " · " + esc(day(a.signedAt)) + " by " + esc(a.signedName) + (a.signedVia === "on site" ? " (on site)" : "") + "</span>" +
@@ -7461,6 +7464,20 @@
       (j.value != null ? '<div class="meta">' + (inv ? "Invoiced " + fmtMoney(inv) + (diff > 0.009 ? ' · <span class="warn-text">' + fmtMoney(diff) + " not invoiced yet</span>" : diff < -0.009 ? " · " + fmtMoney(-diff) + " more than the value" : " · all invoiced") : '<span class="warn-text">Not invoiced yet</span>') + "</div>" : "") +
       '</div><button type="button" class="btn small" data-modal="jv-edit">' + (j.value != null ? "Change" : "+ Add value") + "</button></div></div>";
   }
+  // Update 126: a company's job (from their job sheet) – their job number, instructions, the report(s) to do and their invoice to print.
+  function workOrderCardHtml(j, w) {
+    if (!w) return "";
+    const co = w.companyName.split(" ")[0] || "Company";
+    const file = (f, page) => "/api/work-orders/files/" + encodeURIComponent(f) + (page ? "#page=" + page : "");
+    const startReport = (k) => '<a class="btn small primary" href="#/new/' + esc(k) + "?contact=" + encodeURIComponent(j.contactId) + "&job=" + encodeURIComponent(j.id) + '">+ ' + esc(WO_FORMS[k] || k) + "</a>";
+    return '<div class="card wo-card"><h3 style="margin:0 0 6px">' + esc(co) + " job #" + esc(w.jobNumber || "") + (w.type ? ' <span class="pill">' + esc(w.type) + "</span>" : "") + "</h3>" +
+      (w.service ? '<p style="margin:0 0 6px">' + esc(w.service) + "</p>" : "") +
+      (w.instructions ? '<p class="wo-instr"><strong>Instructions:</strong> ' + esc(w.instructions) + "</p>" : "") +
+      '<p class="muted small" style="margin:0 0 8px">' + esc(w.companyName) + "'s customer – Booma sends them no texts or emails." + (w.fee && w.fee.total ? " " + esc(co) + " charges them " + fmtMoney(w.fee.total) + "." : "") + "</p>" +
+      '<div class="btn-row" style="flex-wrap:wrap">' + (w.reports || []).map(startReport).join("") +
+        (w.invoice ? '<a class="btn small" target="_blank" rel="noopener" href="' + file(w.invoice.fileId, w.invoice.pages[0]) + '">\uD83D\uDDA8 Print ' + esc(co) + " invoice</a>" : "") +
+        (w.sheet ? '<a class="btn small" target="_blank" rel="noopener" href="' + file(w.sheet.fileId, w.sheet.page) + '">Job sheet</a>' : "") + "</div></div>";
+  }
   function paperworkHtml(j, modal) {
     if (!j.contactId) return "";
     const p = modal.extra && modal.extra.paper;
@@ -7483,7 +7500,7 @@
     const cust = modal.extra.customer, latestQuoted = (modal.extra.plans || []).find((tp) => tp.stage === "quoted");
     const planBtn = cust && (termiteJob(j) || ["installation", "preconstruction"].includes(p.termiteType) || (modal.extra.plans || []).length) ? '<a class="btn small" href="#/plan/new?customer=' + esc(cust.id) + "&job=" + encodeURIComponent(j.id) + (cust.site ? "&site=" + esc(cust.site.id) : "") +
       (latestQuoted ? "&copy=" + esc(latestQuoted.id) + "&stage=treated" : "") + '">' + (latestQuoted ? "+ “As treated” plan" : "+ Termite plan") + "</a>" : "";
-    return jobValueHtml(j, modal) + '<div class="card paperwork"><h3 style="margin:0 0 6px">Paperwork</h3>' +
+    return workOrderCardHtml(j, p.workOrder) + jobValueHtml(j, modal) + '<div class="card paperwork"><h3 style="margin:0 0 6px">Paperwork</h3>' +
       (rows.length ? '<ul class="list timeline">' + rows.join("") + "</ul>" : '<p class="muted small" style="margin:0 0 8px">No report or invoice for this job yet.</p>') +
       (pick ? '<div class="chips" style="margin:8px 0">' + FORM_CHOICES.map((f) => '<a class="chip" style="text-decoration:none" href="#/new/' + f[0] + "?contact=" + encodeURIComponent(j.contactId) + "&job=" + encodeURIComponent(j.id) + '">' + f[1] + "</a>").join("") + "</div>" : "") +
       '<div class="btn-row">' + (pick ? "" : '<button type="button" class="btn small" data-modal="pick-form">+ Start report</button>') + planBtn + '<a class="btn small" href="' + socJobLink(j) + '">\uD83D\uDCF7 Socials</a>' +
@@ -12360,9 +12377,10 @@
       cant: ["Reply to the lead for you", "Book a job on its own"],
       will: ["Draft a first reply with real times, for you to approve"] },
     operations: { name: "Operations", job: "Jobs, runs & SOPs", color: "#C2410C", status: "partly", reports: "barry",
-      live: [["#/jobs/no-report", "Jobs with no report"], ["#/best-order", "Best order for a run"], ["#/sops", "SOPs & policies"], ["#/team", "Team today"]],
-      waitKey: "operations", waitText: "SOP or policy drafts not yet published",
-      can: ["Check jobs, runs and reports already in Booma", "Show SOP drafts waiting to be published"], cant: ["Book, move or cancel jobs on its own", "Publish an SOP without you"] },
+      live: [["#/work-orders", "Work orders (company job sheets)"], ["#/jobs/no-report", "Jobs with no report"], ["#/best-order", "Best order for a run"], ["#/sops", "SOPs & policies"], ["#/team", "Team today"]],
+      waitKey: "operations", waitText: "Company jobs to set up and SOP drafts not yet published",
+      can: ["Read job sheets a company emails (e.g. Conquest's) and line the jobs up for you", "Set them up as that company's customers and bookings when you tap Create", "Check jobs, runs and reports already in Booma", "Show SOP drafts waiting to be published"],
+      cant: ["Book a company's job without your tap", "Move or cancel jobs on its own", "Publish an SOP without you"] },
     marketing: { name: "Marketing", job: "Socials & reviews", color: "#2563EB", status: "partly", reports: "barry",
       live: [["#/social", "Socials"], ["#/social/ideas", "Post ideas"], ["#/reviews-received", "Reviews received"]],
       waitKey: "marketing", waitText: "Photos waiting for a social post",
@@ -12394,6 +12412,113 @@
     return new Date(iso).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short" });
   };
   const ibxWaited = (iso) => { const h = (Date.now() - Date.parse(iso)) / 3600e3; return h < 1 ? "under an hour" : h < 48 ? Math.round(h) + " hours" : Math.round(h / 24) + " days"; };
+
+  // ---------- Update 126: Work orders – job sheets from a company (e.g. Conquest) ----------
+  const WO_FORMS = { "termite-inspection-report": "Termite inspection report", "pest-service-report": "Pest service report", "commercial-pest-service-report": "Commercial pest report" };
+  const woWhen = (d) => d.date ? new Date(d.date + "T00:00:00+10:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }) + (d.start ? " · " + d.start + (d.end ? "–" + d.end : "") : "") : "No date";
+  async function showWorkOrders(view) {
+    S.sub = null; setStatus("");
+    await me();
+    if (!isManager()) { app.innerHTML = '<div class="alert">Only the office and admin can see work orders.</div>'; return; }
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    const mySeq = routeSeq;
+    let d;
+    try { d = await api("/api/work-orders?status=" + view); } catch (e) { if (mySeq === routeSeq) app.innerHTML = '<div class="alert warn">' + esc(e.message) + "</div>"; return; }
+    if (mySeq !== routeSeq) return;
+    const fileUrl = (id, page) => "/api/work-orders/files/" + encodeURIComponent(id) + (page ? "#page=" + page : "");
+    const techOpts = (sel) => '<option value="">Not allocated</option>' + d.technicians.map((t) => '<option value="' + esc(t.id) + '"' + (t.id === sel ? " selected" : "") + ">" + esc(t.name) + "</option>").join("");
+    const guessTech = (name) => { const n = String(name || "").toLowerCase(); return (d.technicians.find((t) => t.name.toLowerCase() === n) || {}).id || ""; };
+    const STATUS = { new: ["To set up", "warn"], changed: ["Time changed", "danger"], created: ["Set up", "ok"], duplicate: ["Already set up", ""], skipped: ["Skipped", ""] };
+    const jobHtml = (w, j) => {
+      const x = j.data, st = STATUS[j.status] || [j.status, ""], open = j.status === "new";
+      const info = [
+        ["When", woWhen(x) + (x.duration ? " (" + x.duration + ")" : "")], ["Customer", x.name + (x.contactName && x.contactName !== (x.firstName || "") ? " · contact " + x.contactName : "")],
+        ["Address", x.address && x.address.full], ["Phone", (x.phones || []).join(", ")], ["Email", x.email], ["Service", (x.type ? x.type + " – " : "") + (x.service || "")],
+        ["Instructions", x.instructions], ["Their fee", x.fee && x.fee.total ? fmtMoney(x.fee.total) + " incl GST" : x.fee ? "No charge" : ""],
+        ["Reports", (x.reports || []).map((k) => WO_FORMS[k] || k).join(" + ")]
+      ].filter((r) => r[1]);
+      return '<li class="wo-job" data-wo-job="' + esc(j.id) + '"><div class="wo-head"><strong>' + esc(x.title || "Job") + " – " + esc(x.name || "") + '</strong> <span class="pill ' + st[1] + '">' + esc(st[0]) + "</span>" +
+          '<span class="muted small" style="margin-left:auto">#' + esc(j.jobNumber || "?") + (x.jobOf ? " · job " + x.jobOf.n + " of " + x.jobOf.of : "") + "</span></div>" +
+        (x.problems && x.problems.length && open ? '<div class="alert warn small">' + esc(x.problems.join(" · ")) + " – check against the sheet.</div>" : "") +
+        '<dl class="wo-info">' + info.map((r) => "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>").join("") + "</dl>" +
+        (j.note ? '<p class="muted small" style="margin:4px 0">' + esc(j.note) + "</p>" : "") +
+        '<div class="btn-row" style="flex-wrap:wrap;gap:8px;align-items:center">' +
+          (j.fileId ? '<a class="btn small" target="_blank" rel="noopener" href="' + fileUrl(j.fileId, j.page) + '">View sheet</a>' : "") +
+          (j.invoice ? '<a class="btn small" target="_blank" rel="noopener" href="' + fileUrl(j.invoice.fileId, j.invoice.pages[0]) + '">' + esc(w.companyName.split(" ")[0] || "Their") + " invoice</a>" : "") +
+          (open ? '<label class="small">Technician <select data-wo-tech>' + techOpts(guessTech(x.technician)) + "</select></label>" +
+            '<button type="button" class="btn small" data-wo-edit>Fix details</button><button type="button" class="btn small primary" data-wo-create>Create</button><button type="button" class="btn small" data-wo-skip>Skip</button>' : "") +
+          (j.status === "changed" ? '<button type="button" class="btn small primary" data-wo-move>Move booking to ' + esc(woWhen(x)) + '</button><button type="button" class="btn small" data-wo-skip>Keep as booked</button>' : "") +
+          (j.status === "skipped" ? '<button type="button" class="btn small" data-wo-restore>Put back</button>' : "") +
+          (j.status === "created" && j.customerId ? '<a class="btn small" href="#/customers/' + esc(j.customerId) + '">Customer</a>' : "") +
+          (j.status === "created" && x.date ? '<a class="btn small" href="#/schedule/day/' + esc(x.date) + "?job=" + esc(j.appointmentId) + '">Job</a>' : "") +
+        "</div>" +
+        (open ? '<div class="wo-edit" hidden><div class="grid2">' +
+          [["firstName", "First name", x.firstName], ["lastName", "Last name", x.lastName], ["phone", "Phone", (x.phones || [])[0]], ["email", "Email", x.email], ["address", "Address", x.address && x.address.full],
+           ["date", "Date", x.date, "date"], ["start", "Start", x.start, "time"], ["end", "Finish", x.end, "time"]]
+            .map((f) => '<label>' + f[1] + '<input name="' + f[0] + '" type="' + (f[3] || "text") + '" value="' + esc(f[2] || "") + '"></label>').join("") +
+          '</div><label>Instructions<textarea name="instructions" rows="2">' + esc(x.instructions || "") + "</textarea></label></div>" : "") +
+        '<p class="wo-msg small" role="status"></p></li>';
+    };
+    const woHtml = (w) => {
+      const left = w.jobs.filter((j) => j.status === "new").length;
+      return '<div class="card wo" data-wo="' + esc(w.id) + '"><div class="btn-row" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap"><div><h2 style="margin:0">' + esc(w.companyName || "Company") + " – " +
+          w.jobs.length + (w.jobs.length === 1 ? " job" : " jobs") + (w.jobs[0] && w.jobs[0].data.date ? " for " + esc(woWhen({ date: w.jobs[0].data.date })) : "") + "</h2>" +
+          '<div class="muted small">' + esc((w.source === "email" ? "Emailed" : "Uploaded") + " " + ibxAgo(w.receivedAt) + (w.subject ? " · " + w.subject : "")) + (w.inboxMessageId ? ' · <a href="#/inbox/m/' + esc(w.inboxMessageId) + '">the email</a>' : "") + "</div></div>" +
+          (left > 1 ? '<button type="button" class="btn primary" data-wo-all>Create all ' + left + "</button>" : "") + "</div>" +
+        '<ul class="list plain wo-list">' + w.jobs.map((j) => jobHtml(w, j)).join("") + "</ul>" +
+        (view === "open" ? '<div class="btn-row"><button type="button" class="btn small" data-wo-done>Finished with these</button></div>' : "") + "</div>";
+    };
+    app.innerHTML = "<h1>Work orders</h1>" +
+      '<p class="muted">Job sheets a company sends you (e.g. Conquest\'s), read by Booma. Check each job, then tap Create: the customer is set up as that company\'s customer – no texts, emails or marketing from Booma – and the job is booked.</p>' +
+      '<div class="hr-tabs"><a class="chip small' + (view === "open" ? " on" : "") + '" href="#/work-orders">To set up</a><a class="chip small' + (view === "done" ? " on" : "") + '" href="#/work-orders/done">Done</a></div>' +
+      (view === "open" ? '<details class="card"><summary><strong>Upload job sheets</strong> <span class="muted small">(if they came another way)</span></summary><form id="woUp" class="stack" style="margin-top:10px">' +
+        '<label>From <select name="companyId">' + d.companies.map((c) => '<option value="' + esc(c.id) + '"' + (/conquest/i.test(c.name) ? " selected" : "") + ">" + esc(c.name) + "</option>").join("") + "</select></label>" +
+        '<label>PDF job sheets (and their invoices)<input type="file" name="files" accept="application/pdf,.pdf" multiple required></label><button class="btn primary">Read them</button><p class="small" id="woUpMsg" role="status"></p></form></details>' : "") +
+      (d.workOrders.length ? d.workOrders.map(woHtml).join("") : '<div class="card"><p class="muted" style="margin:0">' + (view === "open" ? "Nothing to set up. When Conquest emails job sheets to one of your Inbox mailboxes, they appear here." : "Nothing here yet.") + "</p></div>");
+
+    const reload = () => showWorkOrders(view);
+    const msgOf = (li) => li.querySelector(".wo-msg");
+    app.querySelector("#woUp")?.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = ev.target, out = f.querySelector("#woUpMsg"), btn = f.querySelector("button");
+      btn.disabled = true; out.textContent = "Reading…";
+      try { const r = await api("/api/work-orders/upload", { method: "POST", body: new FormData(f), raw: true }); toast(r.jobs ? r.jobs + (r.jobs === 1 ? " job" : " jobs") + " read" : (r.invoices || 0) + " invoices matched", 4000); reload(); }
+      catch (e) { out.textContent = e.message; btn.disabled = false; }
+    });
+    app.onclick = async (ev) => {
+      const li = ev.target.closest("[data-wo-job]"), card = ev.target.closest("[data-wo]");
+      const b = ev.target.closest("button");
+      if (!b || !card) return;
+      if (b.hasAttribute("data-wo-edit")) { const e = li.querySelector(".wo-edit"); e.hidden = !e.hidden; b.textContent = e.hidden ? "Fix details" : "Hide details"; return; }
+      const run = async (path, body, okText) => {
+        b.disabled = true; if (li) msgOf(li).textContent = "Working…";
+        try { await api(path, { method: "POST", body: body || {} }); toast(okText, 3500); reload(); }
+        catch (e) { b.disabled = false; if (li) msgOf(li).textContent = e.message; else toast(e.message, 6000); }
+      };
+      if (b.hasAttribute("data-wo-create")) {
+        const edits = {};
+        const ed = li.querySelector(".wo-edit");
+        if (ed && !ed.hidden) ed.querySelectorAll("input,textarea").forEach((i) => { edits[i.name] = i.value; });
+        return run("/api/work-orders/jobs/" + encodeURIComponent(li.dataset.woJob) + "/create", { technicianId: li.querySelector("[data-wo-tech]").value, edits }, "Set up and booked.");
+      }
+      if (b.hasAttribute("data-wo-skip")) return run("/api/work-orders/jobs/" + encodeURIComponent(li.dataset.woJob) + "/skip", null, "Skipped.");
+      if (b.hasAttribute("data-wo-restore")) return run("/api/work-orders/jobs/" + encodeURIComponent(li.dataset.woJob) + "/restore", null, "Put back.");
+      if (b.hasAttribute("data-wo-move")) return run("/api/work-orders/jobs/" + encodeURIComponent(li.dataset.woJob) + "/apply-change", null, "Booking moved.");
+      if (b.hasAttribute("data-wo-done")) { if (!confirmInline(b, "Tap again: skip what's left")) return; return run("/api/work-orders/" + encodeURIComponent(card.dataset.wo) + "/done", null, "Done."); }
+      if (b.hasAttribute("data-wo-all")) {
+        // each job keeps the technician chosen on its card
+        const rows = [...card.querySelectorAll("[data-wo-job]")].filter((x) => x.querySelector("[data-wo-create]"));
+        b.disabled = true; let made = 0; const errs = [];
+        for (const r of rows) {
+          msgOf(r).textContent = "Working…";
+          try { await api("/api/work-orders/jobs/" + encodeURIComponent(r.dataset.woJob) + "/create", { method: "POST", body: { technicianId: r.querySelector("[data-wo-tech]").value } }); made++; msgOf(r).textContent = "Set up."; }
+          catch (e) { errs.push(e.message); msgOf(r).textContent = e.message; }
+        }
+        toast(made + " set up" + (errs.length ? ", " + errs.length + " need a look" : ""), 5000);
+        if (!errs.length) reload(); else b.disabled = false;
+      }
+    };
+  }
 
   // ---------- Update 124: Demo outbox – every text and email the demo would have sent ----------
   const htmlToPlain = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, "$&\n"); d.querySelectorAll("script,style").forEach((x) => x.remove()); return (d.textContent || "").replace(/\n{3,}/g, "\n\n").trim(); };
@@ -12540,6 +12665,7 @@
       '<h1 style="margin:6px 0">' + esc(m.subject || "(no subject)") + '</h1><div><strong>' + esc(m.from_name || m.from_email) + "</strong> " + (m.from_name ? '<span class="muted">&lt;' + esc(m.from_email) + "&gt;</span>" : "") + "</div>" +
       '<div class="muted small">' + esc(when) + " · to " + esc(m.mailboxes.split(",").join(", ")) + (m.customer_name ? " · customer: " + esc(m.customer_name) : "") + (m.company_name ? " · company: " + esc(m.company_name) : "") + "</div></div></div>" +
       (m.summary ? '<p style="margin-top:10px"><strong>In short:</strong> ' + esc(m.summary) + "</p>" : "") +
+      (d.workOrder ? '<p><a class="btn small primary" href="#/work-orders">Open work orders (' + d.workOrder.jobs + (d.workOrder.jobs === 1 ? " job" : " jobs") + ")</a></p>" : "") + // update 126
       '<p class="muted small">Sorted ' + esc(howText) + (m.rule ? " (" + esc(m.rule) + ")" : "") + ". " + esc(stText || "") + ".</p>" +
       '<div class="btn-row" style="flex-wrap:wrap;gap:8px;align-items:center">' + (m.status === "open" ? '<button type="button" class="btn primary small" id="ibxDone">Mark done</button>' : m.status === "done" || m.status === "replied" ? '<button type="button" class="btn small" id="ibxOpen">Not done yet</button>' : "") +
       '<label class="small">This is: <select id="ibxCat">' + Object.entries(cats).map(([k, v]) => '<option value="' + k + '"' + (k === m.category ? " selected" : "") + ">" + esc(v) + "</option>").join("") + "</select></label></div></div>" + lead +
@@ -12839,7 +12965,7 @@
     if ((wideScreens.indexOf(parts[0] || "") !== -1 || listOnly) && !(parts[0] === "customer" && parts[1] === "new")) app.classList.add("wide");
     else if (midScreens.indexOf(parts[0]) !== -1) app.classList.add("mid");
     const navKeyOf = () => ({ customer: "customers", customers: "customers", "customer-report": "customers", "lead-sources": "customers", revenue: "invoices", schedule: "schedule", jobs: "schedule", run: "", reports: "reports", new: "reports", edit: "reports", done: "reports", start: "reports",
-      invoice: "invoices", invoices: "invoices", quote: "quotes", quotes: "quotes", weather: "tools", tools: "tools", plan: "tools", settings: ME && (ME.role === "admin" || ME.role === "office") ? "settings" : "more", setup: "more", "view-as": "more", "demo-outbox": "more", myday: "more", sops: "more", social: ME && ME.role === "admin" ? "social" : "more", team: ME && (ME.role === "admin" || ME.role === "office") ? "team" : "more", hr: ME && ME.role === "admin" ? "hr" : "more", payroll: ME && ME.role === "admin" ? "hr" : "more", "ai-team": ME && ME.role === "admin" ? "ai-team" : "more", inbox: ME && ME.role === "admin" ? "inbox" : "more", timesheets: "more", logbook: "more", register: "more", more: "more", "services-due": "services-due", payments: "invoices" })[parts[0]] || ""; // update 87: worked out after me(), so the role is known
+      invoice: "invoices", invoices: "invoices", quote: "quotes", quotes: "quotes", weather: "tools", tools: "tools", plan: "tools", settings: ME && (ME.role === "admin" || ME.role === "office") ? "settings" : "more", setup: "more", "view-as": "more", "demo-outbox": "more", "work-orders": "more", myday: "more", sops: "more", social: ME && ME.role === "admin" ? "social" : "more", team: ME && (ME.role === "admin" || ME.role === "office") ? "team" : "more", hr: ME && ME.role === "admin" ? "hr" : "more", payroll: ME && ME.role === "admin" ? "hr" : "more", "ai-team": ME && ME.role === "admin" ? "ai-team" : "more", inbox: ME && ME.role === "admin" ? "inbox" : "more", timesheets: "more", logbook: "more", register: "more", more: "more", "services-due": "services-due", payments: "invoices" })[parts[0]] || ""; // update 87: worked out after me(), so the role is known
     // Filling something in: no tab bar on phones (the form has its own buttons along the bottom).
     const task = ["new", "edit"].indexOf(parts[0]) !== -1 || (parts[0] === "invoice" && ["new", "for", "draft"].indexOf(parts[1]) !== -1) ||
       (parts[0] === "quote" && ["for", "edit"].indexOf(parts[1]) !== -1) || (parts[0] === "schedule" && parts[1] === "new") || (parts[0] === "customer" && parts[1] === "new");
@@ -12860,6 +12986,7 @@
       if (parts[0] === "setup") return await showSetup();
       if (parts[0] === "view-as") return await showViewAs();
       if (parts[0] === "demo-outbox") return await showDemoOutbox(params); // update 124
+      if (parts[0] === "work-orders") return await showWorkOrders(parts[1] === "done" ? "done" : "open"); // update 126
       if (parts[0] === "myday") return await showMyDay(parts[1] || "", params);
       if (parts[0] === "sops") return parts[1] ? await showSop(parts[1]) : await showSops(); // update 78
       if (parts[0] === "leave") return await showLeave(); // update 83

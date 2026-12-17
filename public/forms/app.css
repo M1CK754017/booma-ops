@@ -1578,3 +1578,16 @@ html[data-theme="dark"] .demo-bar { background: #3a2f0b; color: #ffe08a; border-
 .up-preview { display: block; margin-top: 4px; font-size: 13px; color: var(--text); background: var(--card-2); border-radius: 8px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .up-warn { display: block; margin-top: 4px; font-size: 13px; color: var(--danger, #b42318); font-weight: 600; }
 .up-skipped { text-decoration: line-through; color: var(--muted); }
+
+/* Update 126: work orders (company job sheets) */
+.wo-list > li.wo-job { border-top: 1px solid var(--border); padding: 12px 0; }
+.wo-list > li.wo-job:first-child { border-top: 0; }
+.wo-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.wo-info { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0; font-size: .92rem; }
+.wo-info dt { color: var(--muted); }
+.wo-info dd { margin: 0; overflow-wrap: anywhere; }
+.wo-edit { margin-top: 8px; padding: 10px; background: var(--card-2); border-radius: 8px; }
+.wo-msg:empty { display: none; }
+.wo-card { border-left: 4px solid #C2410C; }
+.wo-instr { background: var(--card-2); padding: 6px 8px; border-radius: 6px; margin: 0 0 6px; }
+@media (max-width: 520px) { .wo-info { grid-template-columns: 1fr; } .wo-info dt { margin-top: 4px; } }

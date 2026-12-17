@@ -15,6 +15,8 @@
 import { openImap, ImapError } from "./imap.js";
 import { sendSmtp, testSmtp, buildMessage, SmtpError } from "./smtp.js";
 import { addToOutbox } from "../demo/fakes.js"; // update 124
+import { attachmentsOf } from "./mime.js";
+import { workOrderFromEmail } from "./workorders.js"; // update 126: job sheets from a company
 
 const inDemo = (env) => String(env?.DEMO_MODE || "") === "1"; // update 124: the demo copy never logs in to a mailbox
 import { readEmail } from "./mime.js";
@@ -255,6 +257,7 @@ async function checkMailbox(env, s, mb, now) {
         await bump(env, "fetched", got.length);
         for (const m of got.sort((a, b) => a.uid - b.uid)) {
           const r = await processEmail(env, s, mb, m, now).catch((e) => { console.error("Inbox: email", mb.address, m.uid, e); return null; });
+          if (r?.pdf) await readJobSheets(env, c, m.uid, r.pdf).catch((e) => console.error("Inbox: job sheets", mb.address, m.uid, String(e?.message || e)));
           if (r?.isNew) fresh++;
           if (r?.lead) leads++;
           if (!reset) state.last_uid = Math.max(Number(state.last_uid), m.uid);
@@ -450,7 +453,23 @@ async function processEmail(env, s, mb, m, now) {
     who.customer?.ghl_contact_id || null, lead.name || null, lead.phone || null, lead.email || null, lead.suburb || null, lead.service || null, status,
     category === "lead" ? "pending" : null, e.replyTo && e.replyTo.email !== (person.email || e.from.email) ? e.replyTo.email : null).run();
   if (category === "lead") await handleLead(env, s, id, now, platformOf(e.from.email));
-  return { isNew: true, lead: category === "lead" };
+  const coId = who.company?.id || null; // update 126: a company Booma works for sent PDFs – maybe job sheets
+  const pdf = coId && e.attachments.some((a) => /\.pdf$/i.test(a) || /pdf/i.test(a)) ? { id, companyId: coId, subject: e.subject, receivedAt: e.date || now.toISOString() } : null;
+  return { isNew: true, lead: category === "lead", pdf };
+}
+
+// ---------- update 126: job sheets attached to a company's email ----------
+const MAX_MESSAGE_BYTES = 15 * 1024 * 1024;
+async function readJobSheets(env, c, uid, info) {
+  const [sz] = await c.fetch(String(uid), "UID RFC822.SIZE");
+  if (!sz || (sz.size && sz.size > MAX_MESSAGE_BYTES)) return null;
+  const [full] = await c.fetch(String(uid), "UID BODY.PEEK[]");
+  if (!full || !full.body) return null;
+  const r = await workOrderFromEmail(env, { inboxMessageId: info.id, companyId: info.companyId, subject: info.subject, receivedAt: info.receivedAt, attachments: attachmentsOf(full.body) });
+  if (r && r.jobs) await env.DB.prepare("UPDATE inbox_messages SET summary = ?, status = 'done' WHERE id = ?")
+    .bind(`${r.jobs} job${r.jobs === 1 ? "" : "s"} read from the job sheets – check them in Work orders`, info.id).run();
+  else if (r && r.invoices) await env.DB.prepare("UPDATE inbox_messages SET summary = ? WHERE id = ?").bind(`${r.invoices} invoice${r.invoices === 1 ? "" : "s"} matched to jobs already set up`, info.id).run();
+  return r;
 }
 
 // ---------- leads ----------

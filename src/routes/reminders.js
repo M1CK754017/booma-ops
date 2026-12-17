@@ -204,8 +204,9 @@ async function act(env, origin, c, { test = null } = {}) {
   const r = c.rule;
   const customer = test ? test.customer : c.customerId ? await env.DB.prepare("SELECT * FROM customers WHERE id = ?").bind(c.customerId).first() || await customerForContact(env, c.contactId) : await customerForContact(env, c.contactId);
   if (!customer) return { status: "skipped", detail: "Customer not found" };
-  // Update 121: a company's customer (e.g. Conquest's) gets job messages only – no after-job or service-due reminders from Booma.
-  if (customer.owner_company_id && (r.anchor === "after_job" || r.anchor === "service_due")) return { status: "skipped", detail: "Belongs to a company – no marketing" };
+  // Update 121/126: a company's customer (e.g. Conquest's) gets no texts or emails from Booma at all – the company deals with them
+  // (Michael, 18 Dec 2026). To do tasks for the office still happen.
+  if (customer.owner_company_id && r.action !== "task") return { status: "skipped", detail: "Belongs to a company – the company contacts them" };
   const v = await fillsFor(env, origin, c, customer);
   const text = fillIn(r.message, v), subject = fillIn(r.subject || "", v);
   if (r.action === "task") {

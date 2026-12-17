@@ -145,6 +145,36 @@ export function readBody(contentType, cte, bytes, depth = 0, out = { text: "", h
   return out;
 }
 
+/** Update 126: the files attached to a whole message (raw bytes), decoded. [{ name, contentType, bytes }] */
+export function attachmentsOf(raw, { maxFiles = 20 } = {}) {
+  const out = [];
+  const walk = (contentType, cte, bytes, disposition, depth) => {
+    if (out.length >= maxFiles || depth > 6) return;
+    const ct = headerParams(contentType || "text/plain");
+    if (ct.value.startsWith("multipart/") && ct.params.boundary) {
+      const text = latin1(bytes), b = "--" + ct.params.boundary;
+      for (let p of text.split(b).slice(1)) {
+        if (p.startsWith("--")) break;
+        p = p.replace(/^\r?\n/, "");
+        const cut = p.search(/\r?\n\r?\n/);
+        const headText = cut < 0 ? p : p.slice(0, cut), body = cut < 0 ? "" : p.slice(cut).replace(/^\r?\n\r?\n/, "");
+        const h = parseHeaders(headText);
+        walk(header(h, "content-type") || "text/plain", header(h, "content-transfer-encoding"), fromLatin1(body.replace(/\r?\n$/, "")), header(h, "content-disposition"), depth + 1);
+      }
+      return;
+    }
+    const disp = headerParams(disposition || "");
+    const name = decodeWords(disp.params.filename || ct.params.name || "");
+    if (disp.value === "attachment" || (name && !ct.value.startsWith("text/")) || /^application\//.test(ct.value)) out.push({ name: name || "attachment", contentType: ct.value, bytes: decodeTransfer(bytes, cte) });
+  };
+  const text = latin1(raw);
+  const cut = text.search(/\r?\n\r?\n/);
+  if (cut < 0) return out;
+  const h = parseHeaders(text.slice(0, cut));
+  walk(header(h, "content-type") || "text/plain", header(h, "content-transfer-encoding"), raw.subarray(text.slice(0, cut).length + (text.slice(cut, cut + 4) === "\r\n\r\n" ? 4 : 2)), header(h, "content-disposition"), 0);
+  return out;
+}
+
 /** Cut off the earlier conversation a reply carries underneath. */
 export function stripQuoted(text) {
   const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");

@@ -48,7 +48,7 @@ export async function upcomingFor(env, origin, customer, { now = Date.now() } = 
       }
       for (const c of list) {
         const r = c.rule;
-        if (customer.owner_company_id && (r.anchor === "after_job" || r.anchor === "service_due")) continue; // a company's customer: no marketing
+        if (customer.owner_company_id && r.action !== "task") continue; // a company's customer: Booma sends them nothing (update 126)
         const log = logged.get(r.id + "|" + c.key);
         if (log && log.status !== "skipped") continue;
         const v = await fillsFor(env, origin, { ...c, visit: null }, customer);

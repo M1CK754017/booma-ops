@@ -85,7 +85,9 @@ async function waitingCounts(env) {
          AND s.draft_updated_at > COALESCE((SELECT MAX(published_at) FROM sop_versions v WHERE v.sop_id = s.id), '')`)
   ]);
   const inbox = await inboxCounts(env).catch(() => ({ leads: 0, waiting: 0 })); // update 122
-  return { marketing: photos, video: videos, operations: sopDrafts, support: inbox.waiting, inbox: inbox.waiting, lead: inbox.leads };
+  const { workOrderCounts } = await import("../lib/workorders.js"); // update 126: job sheets to set up
+  const wo = await workOrderCounts(env).catch(() => ({ jobs: 0 }));
+  return { marketing: photos, video: videos, operations: sopDrafts + wo.jobs, workOrders: wo.jobs, support: inbox.waiting, inbox: inbox.waiting, lead: inbox.leads };
 }
 
 const monthStart = (iso) => iso.slice(0, 8) + "01";

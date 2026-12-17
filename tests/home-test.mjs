@@ -20,7 +20,7 @@ const submit = async () => {
 
 // empty system
 let h = await (await call(admin, "/api/home")).json();
-assert.deepEqual(h.attention, { unsentReports: 0, uninvoicedReports: 0, draftReports: 0, draftInvoices: 0, draftInvoicesTotal: 0, overdueInvoices: 0, overdueTotal: 0, quotesToBook: 0, depositsToInvoice: 0, reportsNeedingQuote: 0, jobsNotInvoiced: 0, jobsNoReport: 0, paymentsNotInXero: 0, openTasks: 0, visitsToBook: 0, companyWork: 0, invoiceChanges: 0, reviewsToMatch: 0, invoicesNotViewed: 0, emailLeads: 0, emailsWaiting: 0, invoicesUndelivered: 0 }); // update 48 (118: invoice tracking): To do counts
+assert.deepEqual(h.attention, { unsentReports: 0, uninvoicedReports: 0, draftReports: 0, draftInvoices: 0, draftInvoicesTotal: 0, overdueInvoices: 0, overdueTotal: 0, quotesToBook: 0, depositsToInvoice: 0, reportsNeedingQuote: 0, jobsNotInvoiced: 0, jobsNoReport: 0, paymentsNotInXero: 0, openTasks: 0, visitsToBook: 0, companyWork: 0, invoiceChanges: 0, reviewsToMatch: 0, invoicesNotViewed: 0, emailLeads: 0, emailsWaiting: 0, invoicesUndelivered: 0, workOrderJobs: 0 }); // update 48 (118: invoice tracking): To do counts
 assert.equal(h.money.months.length, 6); assert.equal(h.money.invoicedThisMonth, 0);
 console.log("✓ empty system: no alerts, six months of zero");
 

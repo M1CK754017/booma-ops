@@ -53,7 +53,8 @@ export function registerInboxRoutes(router) {
     const can = s.mailboxes.filter((x) => x.box).map((x) => x.address);
     const from = m.mailboxes.split(",").find((a) => can.includes(a)) || can[0] || "";
     const subj = String(m.subject || "").trim();
-    return json({ success: true, message: m, categories: INBOX_CATEGORIES, replies,
+    const wo = await env.DB.prepare("SELECT w.id, (SELECT COUNT(*) FROM work_order_jobs j WHERE j.work_order_id = w.id) AS jobs FROM work_orders w WHERE w.inbox_message_id = ?").bind(m.id).first().catch(() => null); // update 126
+    return json({ success: true, message: m, categories: INBOX_CATEGORIES, replies, workOrder: wo || null,
       replyDraft: { from, fromChoices: can, to: replyTarget(m), subject: /^re:/i.test(subj) ? subj : "Re: " + (subj || "your email") } });
   });
 

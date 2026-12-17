@@ -109,9 +109,9 @@ env.DB.raw.prepare("INSERT INTO companies (id, name, report_email) VALUES ('co1'
 env.DB.raw.prepare("UPDATE customers SET owner_company_id = 'co1' WHERE id = ?").run(cust.id);
 r = await J(admin, `/api/customers/${cust.id}/upcoming`);
 assert.ok(!r.items.some((i) => i.ruleId === nr.rule.id), "no service-due email for a company's customer");
-assert.ok(r.items.some((i) => i.ruleId === "rr_visit14" || i.ruleId === "rr_visit7"), "job reminders still listed");
+assert.ok(!r.items.some((i) => i.ruleId && i.label !== "To do task"), "update 126: no texts or emails at all for a company's customer");
 env.DB.raw.prepare("UPDATE customers SET owner_company_id = NULL WHERE id = ?").run(cust.id);
-console.log("✓ a company's customer: no service-due marketing");
+console.log("✓ a company's customer: no reminder texts or emails (the company contacts them)");
 
 // paused
 await J(admin, "/api/settings/reminders/on", "PUT", { on: false });

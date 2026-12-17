@@ -172,6 +172,64 @@ export async function refreshCustomerFromGhl(env, customer, contact) {
   return { details: d, changed, customer: { ...customer, ...next } };
 }
 
+/** Update 126: a new customer in HighLevel + Booma (the "New customer" form, and job sheets from a company).
+ *  Returns { customer } or { duplicates } when HighLevel may already have them (unless b.ignoreDuplicates). */
+export async function createCustomer(env, user, b) {
+  const firstName = text(b.firstName, 80), lastName = text(b.lastName, 80);
+  const email = text(b.email, 150).toLowerCase(), phone = normalisePhone(b.phone);
+  const biz = readBusiness(b);
+  if (biz.kind === "person" && !firstName && !lastName) throw new HttpError(400, "Enter the customer's name.");
+  if (!phone && !email) throw new HttpError(400, "Enter a phone number or an email address.");
+  if (email && !EMAIL_RE.test(email)) throw new HttpError(400, "That email address doesn't look right.");
+  if (phone && phoneCore(phone).length < 8) throw new HttpError(400, "That phone number looks too short.");
+  const type = CUSTOMER_TYPES.includes(b.customerType) ? b.customerType : "";
+  const tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => text(t, 100)).filter(Boolean))].slice(0, 20);
+  // Update 121: a company's customer (e.g. Conquest's) – tagged in HighLevel so workflows can leave it out; Booma never markets to it.
+  const ownerCo = b.ownerCompanyId ? await env.DB.prepare("SELECT id FROM companies WHERE id = ? AND active = 1").bind(String(b.ownerCompanyId)).first() : null;
+  if (b.ownerCompanyId && !ownerCo) throw new HttpError(400, "Choose one of the companies in Settings › Companies.");
+  if (ownerCo && !tags.includes(SUBCONTRACT_TAG)) tags.push(SUBCONTRACT_TAG);
+  const a = b.address || {};
+
+  if (!b.ignoreDuplicates) {
+    const duplicates = await findDuplicates(env, phone, email);
+    if (duplicates.length) {
+      return { duplicates };
+    }
+  }
+
+  const payload = {
+    locationId: env.GHL_LOCATION_ID, firstName: firstName || undefined, lastName: lastName || undefined,
+    companyName: biz.kind === "business" ? biz.businessName : undefined,
+    phone: phone || undefined, email: email || undefined,
+    address1: text(a.street, 200) || undefined, city: text(a.suburb, 80) || undefined, state: text(a.state, 20) || undefined,
+    postalCode: text(a.postcode, 10) || undefined, country: "AU", source: "Booma Operations",
+    tags: tags.length ? tags : undefined,
+    customFields: type ? [{ id: CUSTOMER_TYPE_FIELD, fieldValue: type }] : undefined
+  };
+  Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
+
+  let created;
+  try {
+    created = await ghlFetch(env, "/contacts/", { method: "POST", body: payload });
+  } catch (err) {
+    // HighLevel refuses duplicates when "Allow duplicate contact" is off in its settings.
+    if (/duplicat/i.test(String(err?.message))) {
+      const duplicates = await findDuplicates(env, phone, email);
+      throw Object.assign(new HttpError(409, "HighLevel says this customer already exists. Open the existing contact instead."), { details: { duplicates } });
+    }
+    throw err;
+  }
+  const contact = present(created.contact || created);
+  if (!contact.id) throw new HttpError(502, "HighLevel didn't confirm the new contact. Check HighLevel before trying again.");
+  if (biz.kind === "business") contact.name = biz.businessName;
+  const customerId = await saveCustomer(env, contact);
+  await saveBusiness(env, customerId, biz);
+  if (type) await env.DB.prepare("UPDATE customers SET customer_type = ?, ghl_added_at = COALESCE(ghl_added_at, ?) WHERE id = ?").bind(type, nowIso(), customerId).run().catch(() => {}); // update 116
+  if (ownerCo) await env.DB.prepare("UPDATE customers SET owner_company_id = ?, owner_set_at = ?, owner_set_by = ? WHERE id = ?").bind(ownerCo.id, nowIso(), user.id, customerId).run(); // update 121
+  else if (b.leadSource) await setLeadSource(env, [customerId], String(b.leadSource), b.leadSourceDetail, user); // update 119: asked on the new-customer form
+  return { customer: { id: customerId, ghl_contact_id: contact.id, name: contact.name, kind: biz.kind, phone: contact.phone, email: contact.email, address: contact.address } };
+}
+
 export function registerCustomerRoutes(router) {
   // Edit a customer (update 43): current details straight from HighLevel (and Booma's copy refreshed).
   router.get("/api/customers/:id/details", async ({ env, params }) => {
@@ -265,59 +323,8 @@ export function registerCustomerRoutes(router) {
   });
 
   router.post("/api/customers/new", async ({ env, request, user }) => {
-    const b = await readJson(request);
-    const firstName = text(b.firstName, 80), lastName = text(b.lastName, 80);
-    const email = text(b.email, 150).toLowerCase(), phone = normalisePhone(b.phone);
-    const biz = readBusiness(b);
-    if (biz.kind === "person" && !firstName && !lastName) throw new HttpError(400, "Enter the customer's name.");
-    if (!phone && !email) throw new HttpError(400, "Enter a phone number or an email address.");
-    if (email && !EMAIL_RE.test(email)) throw new HttpError(400, "That email address doesn't look right.");
-    if (phone && phoneCore(phone).length < 8) throw new HttpError(400, "That phone number looks too short.");
-    const type = CUSTOMER_TYPES.includes(b.customerType) ? b.customerType : "";
-    const tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => text(t, 100)).filter(Boolean))].slice(0, 20);
-    // Update 121: a company's customer (e.g. Conquest's) – tagged in HighLevel so workflows can leave it out; Booma never markets to it.
-    const ownerCo = b.ownerCompanyId ? await env.DB.prepare("SELECT id FROM companies WHERE id = ? AND active = 1").bind(String(b.ownerCompanyId)).first() : null;
-    if (b.ownerCompanyId && !ownerCo) throw new HttpError(400, "Choose one of the companies in Settings › Companies.");
-    if (ownerCo && !tags.includes(SUBCONTRACT_TAG)) tags.push(SUBCONTRACT_TAG);
-    const a = b.address || {};
-
-    if (!b.ignoreDuplicates) {
-      const duplicates = await findDuplicates(env, phone, email);
-      if (duplicates.length) {
-        return json({ success: false, error: "This customer may already be in HighLevel.", duplicates }, 409);
-      }
-    }
-
-    const payload = {
-      locationId: env.GHL_LOCATION_ID, firstName: firstName || undefined, lastName: lastName || undefined,
-      companyName: biz.kind === "business" ? biz.businessName : undefined,
-      phone: phone || undefined, email: email || undefined,
-      address1: text(a.street, 200) || undefined, city: text(a.suburb, 80) || undefined, state: text(a.state, 20) || undefined,
-      postalCode: text(a.postcode, 10) || undefined, country: "AU", source: "Booma Operations",
-      tags: tags.length ? tags : undefined,
-      customFields: type ? [{ id: CUSTOMER_TYPE_FIELD, fieldValue: type }] : undefined
-    };
-    Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
-
-    let created;
-    try {
-      created = await ghlFetch(env, "/contacts/", { method: "POST", body: payload });
-    } catch (err) {
-      // HighLevel refuses duplicates when "Allow duplicate contact" is off in its settings.
-      if (/duplicat/i.test(String(err?.message))) {
-        const duplicates = await findDuplicates(env, phone, email);
-        throw Object.assign(new HttpError(409, "HighLevel says this customer already exists. Open the existing contact instead."), { details: { duplicates } });
-      }
-      throw err;
-    }
-    const contact = present(created.contact || created);
-    if (!contact.id) throw new HttpError(502, "HighLevel didn't confirm the new contact. Check HighLevel before trying again.");
-    if (biz.kind === "business") contact.name = biz.businessName;
-    const customerId = await saveCustomer(env, contact);
-    await saveBusiness(env, customerId, biz);
-    if (type) await env.DB.prepare("UPDATE customers SET customer_type = ?, ghl_added_at = COALESCE(ghl_added_at, ?) WHERE id = ?").bind(type, nowIso(), customerId).run().catch(() => {}); // update 116
-    if (ownerCo) await env.DB.prepare("UPDATE customers SET owner_company_id = ?, owner_set_at = ?, owner_set_by = ? WHERE id = ?").bind(ownerCo.id, nowIso(), user.id, customerId).run(); // update 121
-    else if (b.leadSource) await setLeadSource(env, [customerId], String(b.leadSource), b.leadSourceDetail, user); // update 119: asked on the new-customer form
-    return json({ success: true, customer: { id: customerId, ghl_contact_id: contact.id, name: contact.name, kind: biz.kind, phone: contact.phone, email: contact.email, address: contact.address } }, 201);
+    const r = await createCustomer(env, user, await readJson(request));
+    if (r.duplicates) return json({ success: false, error: "This customer may already be in HighLevel.", duplicates: r.duplicates }, 409);
+    return json({ success: true, customer: r.customer }, 201);
   });
 }

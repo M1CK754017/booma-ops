@@ -288,7 +288,9 @@ export function registerJobRoutes(router) {
     // Staged New Construction certificates stay open between visits (update 58): offer to continue them from any of the customer's jobs.
     const openCertificates = customer ? (await env.DB.prepare(`SELECT id, report_number, updated_at, json_array_length(json_extract(data, '$.stages')) AS stages FROM form_submissions
         WHERE customer_id = ? AND template_key = 'termite-preconstruction-certificate' AND status = 'draft' AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 5`).bind(customer.id).all()).results : [];
-    return json({ success: true, jobNumber: await jobNumberFor(env, id), customerId: customer ? customer.id : null, quote, reports, invoices, drafts, suggested,
+    const { workOrderForAppointment } = await import("../lib/workorders.js"); // update 126
+    const workOrder = await workOrderForAppointment(env, id).catch(() => null);
+    return json({ success: true, jobNumber: await jobNumberFor(env, id), customerId: customer ? customer.id : null, quote, reports, invoices, drafts, suggested, workOrder,
       completed: !!(rec && rec.completed_at), completedOn: rec ? rec.completed_on : null,
       termiteType: tj.termiteType, termiteGuess: tj.termiteType ? null : termiteTypeFor(title) || null, building: tj.building, builder: Boolean(customer && customer.is_builder), programs, openCertificates });
   });

@@ -65,6 +65,9 @@ export function start(port) {
           const textM = mm[2].match(/BODY\.PEEK\[TEXT\]<0\.(\d+)>/i);
           for (const msg of parseSet(mm[1], f.msgs)) {
             const [head, body] = split(msg.raw), hf = headerFields(head, names);
+            // update 126: the size, or the whole message
+            if (/RFC822\.SIZE/i.test(mm[2]) && !fieldsM) { w(`* ${msg.uid} FETCH (UID ${msg.uid} RFC822.SIZE ${Buffer.byteLength(msg.raw, "latin1")})\r\n`); continue; }
+            if (/BODY\.PEEK\[\]/i.test(mm[2])) { imap.log.push("FULL " + msg.uid); w(`* ${msg.uid} FETCH (UID ${msg.uid} BODY[] {${Buffer.byteLength(msg.raw, "latin1")}}\r\n${msg.raw})\r\n`); continue; }
             let s = `* ${msg.uid} FETCH (UID ${msg.uid} BODY[HEADER.FIELDS (${names.join(" ")})] {${Buffer.byteLength(hf, "latin1")}}\r\n${hf}`;
             if (textM) { const t = Buffer.from(body, "latin1").subarray(0, +textM[1]).toString("latin1"); s += ` BODY[TEXT]<0> {${Buffer.byteLength(t, "latin1")}}\r\n${t}`; }
             w(s + ")\r\n");
