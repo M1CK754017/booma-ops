@@ -1,0 +1,32 @@
+import { need as __need } from "./need.mjs";
+import { createRequire } from "node:module";
+const { chromium, devices } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: B });
+const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(B + "/forms/"); await page.fill("#email", "michael@boomapests.com.au"); await page.fill("#password", "correct-horse-battery"); await page.click("button[type=submit]");
+await page.waitForSelector("#mainNav a", { state: "attached" });
+// submit a report from the standard preset
+const id = await page.evaluate(async () => {
+  const j = await (await fetch("/api/submissions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateKey: "pest-service-report", ghlContactId: "c_jasmin", presetId: "pre_standard_general" }) })).json();
+  const s = j.submission;
+  await fetch(`/api/submissions/${s.id}/submit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: { ...s.data, finishTime: "11:00", windDirection: "N", windSpeed: 5, temperature: 25 } }) });
+  return s.id;
+});
+await page.goto(B + "/forms/#/done/" + id); await page.waitForSelector(".link-box");
+const link = await page.textContent(".link-text");
+console.log("  link:", link, "|", await page.textContent(".link-box .meta >> nth=1"));
+ok(/^localhost:8787\/r\/[2-9A-HJ-NP-Z]{8}$/.test(link), "short link shown");
+await page.screenshot({ path: "out/l-1-done.png", fullPage: true });
+await page.click("#linkCopy"); ok((await page.evaluate(() => navigator.clipboard.readText())) === "http://" + link, "copied");
+const cust = await browser.newPage(); await cust.goto("http://" + link); ok((await cust.textContent("body")).includes("Download PDF"), "customer opens report");
+await page.click('[data-send="email"]'); await page.waitForSelector("text=Sent by email");
+await page.waitForFunction(() => /Opened 1 time/.test(document.querySelector(".link-box")?.textContent || ""));
+ok(true, "opens counted on the screen");
+await page.click("#linkOff"); await page.click("#linkOff"); await page.waitForSelector("text=Link turned off");
+ok(await page.locator(".link-box").count() === 0, "link box gone after turning off");
+await cust.reload(); ok((await cust.textContent("body")).includes("turned off"), "customer sees the link is turned off");
+console.log("page errors:", errors.length ? errors : "none"); await browser.close();

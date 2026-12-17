@@ -1,0 +1,20 @@
+import { register as __reg } from "node:module"; __reg(new URL("./loader.mjs", import.meta.url).href); // update 122: cloudflare:sockets stand-in
+import { register } from "node:module"; register(new URL("./loader-flaky.mjs", import.meta.url).href);
+import assert from "node:assert/strict";
+import { makeD1, makeR2, makeAssets, stubFetch } from "./shims.mjs";
+stubFetch();
+const worker = (await import(new URL("../src/index.js", import.meta.url).pathname)).default;
+const { hashPassword } = await import(new URL("../src/lib/auth.js", import.meta.url).pathname);
+const env = { DB: makeD1(), FILES: makeR2(), ASSETS: makeAssets(), BROWSER: {}, TWO_FACTOR_OFF: "1", SESSION_SECRET: "z".repeat(40) };
+env.DB.raw.prepare("INSERT INTO users (id,email,name,role,password_hash) VALUES ('u','a@b.com','A','admin',?)").run(await hashPassword("password-123"));
+env.DB.raw.prepare("INSERT INTO form_submissions (id,template_key,template_version,technician_id,status,data,report_number,report_seq,submitted_at) VALUES ('s1','pest-service-report',1,'u','submitted','{\"clientName\":\"X\",\"serviceDate\":\"2026-11-15\"}','PSR-000009',9,'2026-11-15T03:00:00Z')").run();
+const ctx = { waitUntil() {} };
+let r = await worker.fetch(new Request("https://t/login", { method: "POST", body: new URLSearchParams({ email: "a@b.com", password: "password-123" }), redirect: "manual" }), env, ctx);
+const cookie = r.headers.get("Set-Cookie").split(";")[0];
+const t0 = Date.now();
+r = await worker.fetch(new Request("https://t/api/submissions/s1/pdf", { headers: { Cookie: cookie } }), env, ctx);
+console.log("status", r.status, r.headers.get("content-type"), "launches", globalThis.__launches, "took", Date.now() - t0, "ms");
+assert.equal(r.status, 200);
+r = await worker.fetch(new Request("https://t/api/submissions/s1/pdf", { headers: { Cookie: cookie } }), env, ctx);
+assert.equal(r.status, 200); assert.equal(globalThis.__launches, 2, "second download served from storage");
+console.log("PDF RETRY TEST PASSED (second download served from storage, no new browser)");

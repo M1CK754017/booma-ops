@@ -1,0 +1,21 @@
+import { need as __need } from "./need.mjs";
+// Update 90 in the browser: Settings › Social media says a retired model was replaced and opens the AI models box.
+import { createRequire } from "node:module";
+const { chromium } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const a = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); a.on("pageerror", (e) => errors.push(e.message));
+await a.goto(B + "/forms/"); await a.fill("#email", "michael@boomapests.com.au"); await a.fill("#password", "correct-horse-battery"); await a.click("button[type=submit]"); await a.waitForSelector("#mainNav a", { state: "attached" });
+await a.goto(B + "/forms/#/settings/social"); await a.waitForSelector("#socText", { state: "attached" });
+ok(!(await a.$("[data-ai-retired]")), "nothing retired – no warning");
+ok((await a.inputValue("#socTextPick")) === "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "the new default writing model shows");
+await a.selectOption("#socTextPick", "other"); await a.fill("#socText", "@cf/moonshotai/kimi-k2.6"); await a.click("#socSaveSet"); await a.waitForTimeout(500);
+await a.evaluate(() => fetch("/__test/ai-retired", { method: "POST" }));
+await a.reload(); await a.waitForSelector("#socText", { state: "attached" });
+const w = await a.textContent("[data-ai-retired]");
+ok(/retired the AI model for writing captions \(@cf\/moonshotai\/kimi-k2\.6/.test(w) && /using @cf\/meta\/llama-3\.3-70b-instruct-fp8-fast instead/.test(w), "warning says what was retired and what's used: " + w);
+ok((await a.inputValue("#socTextPick")) === "other" && await a.isVisible("#socText"), "update 98: the typed model name shows so it can be changed");
+await a.screenshot({ path: "out/u90-settings.png", fullPage: true });
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

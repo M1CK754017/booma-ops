@@ -1,0 +1,63 @@
+import { need as __need } from "./need.mjs";
+// Update 123 in the browser: reply from the Inbox, Inbox Manager card, preset editor (Edit → Save as new preset, Copy).
+import { createRequire } from "node:module";
+const { chromium } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const signIn = async (p, email, pw) => { await p.goto(B + "/forms/"); await p.fill("#email", email); await p.fill("#password", pw); await p.click("button[type=submit]"); await p.waitForSelector("#mainNav a", { state: "attached" }); };
+const add = (to, h, body, hoursAgo = 1) => fetch(B + "/__test/imap-add", { method: "POST", body: JSON.stringify({ to, hoursAgo, raw: Object.entries(h).map(([k, v]) => k + ": " + v).join("\r\n") + "\r\n\r\n" + body }) });
+await fetch(B + "/__test/u122-seed");
+const C = "contact@boomapests.com.au";
+await add(C, { From: "Booma Website <noreply@boomapests.com>", "Reply-To": "jane@example.com", Subject: "New website enquiry", "Message-ID": "<w1@x>" }, "Name: Jane Buyer\nPhone: 0412 345 678\nEmail: jane@example.com\nNeed a termite inspection before we buy in Sandgate.", 2);
+const d = await (await browser.newContext({ viewport: { width: 1400, height: 950 } })).newPage(); d.on("pageerror", (e) => errors.push(e.message));
+await signIn(d, "michael@boomapests.com.au", "correct-horse-battery");
+const api = (path, method = "GET", body) => d.evaluate(async ([p, m, b]) => (await fetch(p, { method: m, headers: b ? { "Content-Type": "application/json" } : {}, body: b ? JSON.stringify(b) : undefined })).json(), [path, method, body]);
+await api("/api/inbox/settings", "PUT", { on: true, mailboxes: [{ address: "admin@boomapests.com.au", password: "pw-admin" }, { address: C, password: 'pw "contact" \\ 1' }] });
+await api("/api/inbox/check-now", "POST", {});
+// Inbox Manager card
+await d.goto(B + "/forms/#/ai-team"); await d.waitForSelector('a[href="#/ai-team/inbox"]', { timeout: 15000 });
+ok(await d.isVisible('a[href="#/ai-team/inbox"] img[src="/agents/inbox.webp"]'), "Inbox Manager on the org chart with the dragonfly");
+await d.locator(".ag-chart").screenshot({ path: "out/u123-chart.png" });
+await d.goto(B + "/forms/#/ai-team/inbox"); await d.waitForSelector("text=Reports to", { timeout: 15000 });
+ok(/Customer Support/.test(await d.textContent(".ag-head")) && /Partly live/.test(await d.textContent(".ag-head")), "Inbox Manager reports to Customer Support");
+await d.screenshot({ path: "out/u123-inbox-agent.png", fullPage: true });
+// Reply
+await d.goto(B + "/forms/#/inbox/leads"); await d.waitForSelector("text=Jane Buyer", { timeout: 15000 });
+await d.click("text=Jane Buyer"); await d.waitForSelector("#rpSend", { timeout: 10000 });
+ok((await d.inputValue("#rpTo")) === "jane@example.com" && (await d.inputValue("#rpFrom")) === C && (await d.inputValue("#rpSubj")) === "Re: New website enquiry", "reply box: to Jane, from contact@, Re: subject");
+await d.fill("#rpBody", "Hi Jane,\n\nThanks for your enquiry. We can inspect Tuesday at 9am.\n\nMichael");
+await d.click("#rpSend");
+ok(/Tap again/.test(await d.textContent("#rpSend")), "Send asks for a second tap");
+await d.screenshot({ path: "out/u123-reply.png", fullPage: true });
+await d.click("#rpSend"); await d.waitForSelector(".ibx-sent", { timeout: 15000 });
+const st = await (await fetch(B + "/__test/smtp-sent")).json();
+ok(st.sent.length === 1 && st.sent[0].rcpt[0] === "jane@example.com" && st.appended.length === 1 && st.appended[0].folder === "INBOX.Sent", "sent through contact@ and copied to its Sent folder");
+ok(/in Sent/.test(await d.textContent(".ibx-sent")) && /Replied/.test(await d.textContent("#app")), "the reply shows on the screen; email marked Replied");
+await d.screenshot({ path: "out/u123-replied.png", fullPage: true });
+// Presets
+await d.goto(B + "/forms/#/settings/presets"); await d.waitForSelector("text=Standard general pest", { timeout: 15000 });
+await d.screenshot({ path: "out/u123-presets.png", fullPage: true });
+await d.click('a.btn:has-text("Edit")'); await d.waitForSelector("#presetSaveCard", { timeout: 15000 });
+const ft = await d.textContent("#app");
+ok(/Preset: Standard general pest/.test(ft) && !(await d.isVisible("#submitBtn")) && !(await d.isVisible("#deleteDraft")) && !/Client name/i.test(ft), "preset editor: the form without customer fields, Submit or Delete");
+await d.fill("#presetNewName", "General Pest – German Cockroaches");
+await d.locator('[name="targetPestsOther"], [data-key="targetPestsOther"] input').first().fill("German cockroach – heavy infestation").catch(() => {});
+await d.screenshot({ path: "out/u123-preset-edit.png", fullPage: true });
+await d.click("#presetSaveAs"); await d.waitForSelector("text=Preset: General Pest – German Cockroaches", { timeout: 15000 });
+ok(true, "Save as a new preset opens the new one");
+const list = await api("/api/presets?template=pest-service-report");
+ok(list.presets.some((p) => p.name === "Standard general pest") && list.presets.some((p) => p.name === "General Pest – German Cockroaches"), "both presets exist: " + list.presets.map((p) => p.name).join(", "));
+await d.goto(B + "/forms/#/settings/presets"); await d.waitForSelector("[data-copy-preset]");
+await d.locator("[data-copy-preset]").first().click(); await d.waitForSelector("text=(copy)", { timeout: 15000 });
+ok(true, "Copy makes a duplicate and opens it");
+// leaving the preset editor and opening a real report still works normally
+await d.goto(B + "/forms/#/new/pest-service-report"); await d.waitForSelector("#noCustomer", { timeout: 15000 }).catch(() => {});
+const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(); p.on("pageerror", (e) => errors.push(e.message));
+await signIn(p, "michael@boomapests.com.au", "correct-horse-battery");
+const wm = await api("/api/inbox?view=all");
+await p.goto(B + "/forms/#/inbox/m/" + wm.rows[0].id); await p.waitForSelector("#ibxReply", { timeout: 15000 });
+ok((await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 2, "phone: the email and reply box fit the screen");
+await p.screenshot({ path: "out/u123-phone-reply.png", fullPage: true });
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

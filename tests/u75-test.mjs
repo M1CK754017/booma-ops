@@ -1,0 +1,30 @@
+// Update 75: Print / Save PDF on invoices – Xero's own PDF, same access as opening the invoice.
+import { register } from "node:module"; register(new URL("./loader.mjs", import.meta.url).href);
+import assert from "node:assert/strict";
+import { makeD1, makeR2, makeAssets, stubFetch } from "./shims.mjs";
+stubFetch();
+const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+const worker = (await import(ROOT + "/src/index.js")).default;
+const { hashPassword } = await import(ROOT + "/src/lib/auth.js");
+const env = { DB: makeD1(), FILES: makeR2(), ASSETS: makeAssets(), BROWSER: {}, TWO_FACTOR_OFF: "1", SESSION_SECRET: "q".repeat(40), GHL_API_TOKEN: "t", GHL_LOCATION_ID: "l", GHL_CALENDAR_ID: "cal_a", XERO_CLIENT_ID: "c", XERO_CLIENT_SECRET: "s" };
+const pw = await hashPassword("password-123");
+for (const [id, email, role] of [["u_admin", "admin@b.com", "admin"], ["u_tech", "tech@b.com", "technician"], ["u_tech2", "tech2@b.com", "technician"]])
+  env.DB.raw.prepare("INSERT INTO users (id,email,name,role,password_hash) VALUES (?,?,?,?,?)").run(id, email, id, role, pw);
+env.DB.raw.prepare("INSERT OR REPLACE INTO xero_connection (id, tenant_id, tenant_name, access_token, refresh_token, expires_at, scopes) VALUES (1,'tenant-1','Booma','a','r','2999-01-01T00:00:00Z','offline_access accounting.invoices')").run();
+const ctx = { waitUntil() {} };
+const login = async (email) => (await worker.fetch(new Request("https://t/login", { method: "POST", body: new URLSearchParams({ email, password: "password-123" }), redirect: "manual" }), env, ctx)).headers.get("Set-Cookie").split(";")[0];
+const req = (c, path, method = "GET", body) => worker.fetch(new Request("https://t" + path, { method, headers: { Cookie: c, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined }), env, ctx);
+const admin = await login("admin@b.com"), tech = await login("tech@b.com"), tech2 = await login("tech2@b.com");
+const cust = (await (await req(tech, "/api/customers/new", "POST", { kind: "person", firstName: "Jo", lastName: "Banks", phone: "0412 111 222", address: { street: "1 Main St", suburb: "Deagon", state: "QLD", postcode: "4017" } })).json()).customer;
+const inv = (await (await req(tech, "/api/invoices", "POST", { customerId: cust.id, reference: "Pest", lineItems: [{ description: "General pest", quantity: 1, unitPrice: 220 }] })).json()).invoice;
+let r = await req(admin, `/api/invoices/${inv.id}/pdf`);
+assert.equal(r.status, 200); assert.equal(r.headers.get("content-type"), "application/pdf");
+assert.equal(r.headers.get("content-disposition"), `inline; filename="${inv.invoice_number}.pdf"`); assert.equal(r.headers.get("cache-control"), "private, no-store");
+assert.match(await r.text(), /^%PDF-1\.4 fake xinv-/);
+r = await req(tech, `/api/invoices/${inv.id}/pdf`); assert.equal(r.status, 200, "the technician who made it today");
+r = await req(tech2, `/api/invoices/${inv.id}/pdf`); assert.equal(r.status, 403); assert.match((await r.json()).error, /today's jobs/);
+env.DB.raw.prepare("UPDATE invoices SET status = 'pending', xero_invoice_id = NULL WHERE id = ?").run(inv.id);
+r = await req(admin, `/api/invoices/${inv.id}/pdf`); assert.equal(r.status, 409); assert.match((await r.json()).error, /isn't in Xero yet/);
+r = await req(admin, `/api/invoices/inv_nope/pdf`); assert.equal(r.status, 404);
+console.log("✓ invoice PDF: Xero's PDF inline with the invoice number as the file name; technicians only for their invoices; 409 before it's in Xero");
+console.log("UPDATE 75 TESTS PASSED");

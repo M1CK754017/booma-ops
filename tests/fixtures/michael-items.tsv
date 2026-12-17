@@ -1,0 +1,28 @@
+Item code	Item name	Business division	Sales description	Sales account	Tax rate	Pricing basis	Price incl GST	Price excl GST	Status
+BPC-GP-STD	General Pest Control - Standard	Booma Pest Control	General pest treatment of applicable internal and external areas for common household pests.	1000	GST on Income	Fixed	$229.00	$208.18	Review
+BPC-GP-LRG	General Pest Control - Large	Booma Pest Control	General pest treatment for larger residential properties.	1000	GST on Income	Fixed	$279.00	$253.64	Review
+BPC-GP-COM	Commercial Pest Control	Booma Pest Control	Commercial pest inspection, treatment and monitoring as agreed.	1001	GST on Income	Quoted			Review
+BPC-EOL	End of Lease Pest Control	Booma Pest Control	End of lease pest treatment to the agreed scope.	1010	GST on Income	From	$180.00	$163.64	Review
+BPC-PP	Booma Protection Plan	Booma Pest Control	Combined general pest treatment and timber pest inspection.	1007	GST on Income	Indicative	$475.20	$432.00	Review
+BPC-TI	Termite Inspection and Report	Booma Pest Control	Timber pest inspection and associated written report.	1002	GST on Income	Fixed	$299.00	$271.82	Review
+BPC-TM-CHEM	Chemical Termite Management System	Booma Pest Control	Installation of a chemical termite management system to the agreed scope.	1003	GST on Income	Quoted			Review
+BPC-TM-RET	Termite Reticulation Replenishment	Booma Pest Control	Replenishment of existing termite reticulation system as agreed.	1003	GST on Income	Quoted			Review
+BPC-TM-ACT	Active Termite Treatment	Booma Pest Control	Targeted treatment of identified active termite activity.	1004	GST on Income	Quoted			Review
+BPC-TM-BAIT	Termite Baiting System Installation	Booma Pest Control	Installation of termite baiting and monitoring stations as agreed.	1008	GST on Income	Quoted			Review
+BPC-TM-MON	Termite Monitoring and Maintenance	Booma Pest Control	Scheduled inspection and maintenance of termite baiting system.	1009	GST on Income	Indicative	$229.00	$208.18	Review
+BPC-TM-WIDT	Drywood Termite Treatment	Booma Pest Control	Localised drywood termite treatment to the agreed scope.	1004	GST on Income	Quoted			Review
+BPC-TM-FUM	Termite Fumigation	Booma Pest Control	Termite fumigation services as specified in the accepted proposal.	1004	GST on Income	Quoted			Review
+BPC-RC-INI	Residential Rodent Control - Initial	Booma Pest Control	Initial rodent inspection and control service to the agreed scope.	1005	GST on Income	Indicative	$350.00	$318.18	Review
+BPC-RC-FUP	Residential Rodent Control - Follow-up	Booma Pest Control	Follow-up inspection and servicing of rodent control measures.	1005	GST on Income	Quoted			Review
+BPC-RC-REB	Rodent Station Rebaiting	Booma Pest Control	Rebaiting of an existing rodent station, per station.	1005	GST on Income	Per unit	$15.00	$13.64	Review
+BPC-RC-STN	Rodent Bait Station	Booma Pest Control	Supply of a rodent bait station, per station.	1005	GST on Income	Per unit	$25.00	$22.73	Review
+BPC-RC-COM	Commercial Rodent Control	Booma Pest Control	Commercial rodent inspection, control and monitoring as agreed.	1011	GST on Income	Quoted			Review
+BPC-RC-CREB	Commercial Rodent Station Rebaiting	Booma Pest Control	Rebaiting of commercial rodent stations, per station.	1011	GST on Income	Per unit	$15.00	$13.64	Review
+BPC-SP-GC	German Cockroach Treatment Program	Booma Pest Control	German cockroach treatment program comprising three agreed visits.	1006	GST on Income	Indicative	$600.00	$545.45	Review
+BPC-SP-BB	Bed Bug Treatment	Booma Pest Control	Bed bug inspection and treatment to the agreed scope.	1006	GST on Income	Quoted			Review
+BPC-SP-FLEA	Flea Treatment	Booma Pest Control	Flea treatment of agreed areas of the property.	1006	GST on Income	Quoted			Review
+BPC-SP-WASP	Wasp Treatment	Booma Pest Control	Targeted wasp treatment to the agreed scope.	1006	GST on Income	Quoted			Review
+BPC-SP-ANT	Specialist Ant Treatment	Booma Pest Control	Targeted ant management treatment to the agreed scope.	1006	GST on Income	Quoted			Review
+BPC-SP-MITE	Mite Treatment	Booma Pest Control	Inspection and targeted treatment for suspected or identified mite activity.	1006	GST on Income	Quoted			Review
+BPC-SP-MOS	Mosquito Management	Booma Pest Control	Mosquito inspection and management treatment to the agreed scope.	1012	GST on Income	Quoted			Review
+BPC-SP-OTH	Other Specialist Pest Treatment	Booma Pest Control	Specialist pest treatment as specified in the accepted proposal.	1006	GST on Income	Quoted			Review

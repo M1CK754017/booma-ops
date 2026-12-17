@@ -1,0 +1,54 @@
+import { need as __need } from "./need.mjs";
+import { createRequire } from "node:module";
+const { chromium, devices } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch();
+const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+async function signIn(ctx, email, pw) {
+  const page = await ctx.newPage(); page.on("console", (m) => process.env.DBG && console.log("C", m.text())); page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(B + "/forms/");
+  await page.fill("#email", email); await page.fill("#password", pw); await page.click("button[type=submit]");
+  await page.waitForSelector("#mainNav a", { state: "attached" });
+  return page;
+}
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: B });
+const page = await signIn(ctx, "michael@boomapests.com.au", "correct-horse-battery");
+await page.goto(B + "/forms/#/settings/users"); await page.waitForSelector("[data-u=add]", { timeout: 8000 }).catch(async (e) => { console.log("STUCK ON:", page.url(), (await page.textContent("#app")).slice(0, 200)); throw e; });
+await page.click("[data-u=add]");
+ok(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/.test(await page.inputValue("#uPw")), "password made for you: " + await page.inputValue("#uPw"));
+await page.fill("#userForm [name=name]", "Sam Nguyen"); await page.fill("#userForm [name=email]", "sam@boomapests.com.au");
+await page.fill("#userForm [name=phone]", "0412 345 678"); await page.fill("#userForm [name=licence]", "PMT0123456");
+await page.screenshot({ path: "out/u-1-add.png", fullPage: true });
+const pw = await page.inputValue("#uPw");
+await page.click("#userForm button[type=submit]"); await page.waitForSelector(".signin-details");
+console.log("  details:", (await page.textContent(".signin-details")).replace(/\n/g, " | "));
+await page.click("#uCopy"); ok((await page.evaluate(() => navigator.clipboard.readText())).includes(pw), "details copied");
+await page.screenshot({ path: "out/u-2-done.png", fullPage: true });
+await page.click('[data-u="done"]');
+console.log("  list:", (await page.locator(".card .list > li").allInnerTexts()).map((t) => t.replace(/\n+/g, " ")).join(" / "));
+// Sam signs in on a phone
+const phone = await signIn(await browser.newContext({ ...devices["iPhone 13"] }), "sam@boomapests.com.au", pw);
+ok(!(await phone.locator('#mainNav a[href="#/settings"]').count()), "technician has no Settings");
+// edit role, turn off -> Sam is signed out
+await page.click('[data-u="edit"] >> nth=1'); await page.waitForSelector("#userForm");
+ok((await page.inputValue("#userForm [name=name]")) === "Sam Nguyen", "edit form filled");
+await page.check('#userForm input[value="office"]'); await page.click("#userForm button[type=submit]"); await page.waitForSelector("[data-u=add]");
+ok((await page.locator(".card .list > li", { hasText: "Sam Nguyen" }).innerText()).includes("Office"), "role changed");
+await page.click('.card .list > li:has-text("Sam Nguyen") [data-u="off"]'); await page.click('.card .list > li:has-text("Sam Nguyen") [data-u="off"]');
+await page.waitForSelector("text=Turned off");
+await phone.goto(B + "/forms/#/reports"); await phone.waitForTimeout(800);
+ok(/login/.test(phone.url()) || (await phone.locator("#password").count()) > 0, "Sam signed out when turned off");
+await page.click('.card .list > li:has-text("Sam Nguyen") [data-u="on"]'); await page.waitForSelector('.card .list > li:has-text("Sam Nguyen") [data-u="off"]');
+await page.click('.card .list > li:has-text("Sam Nguyen") [data-u="password"]'); await page.waitForSelector("#pwForm");
+await page.fill("#uPw", "short"); await page.click("#pwForm button[type=submit]"); await page.waitForSelector("#uError .alert"); ok((await page.textContent("#uError")).includes("10 characters"), "short password refused");
+await page.click("#uMake"); await page.click("#pwForm button[type=submit]"); await page.waitForSelector(".signin-details");
+ok((await page.textContent("h2")).includes("Password changed for Sam Nguyen"), "password reset shown once");
+ok(!(await page.locator('.card .list > li:has-text("(you)") [data-u="off"]').count()), "can't turn yourself off");
+await page.screenshot({ path: "out/u-3-list.png", fullPage: true });
+const ph = await browser.newContext({ ...devices["iPhone 13"] }); const pp = await signIn(ph, "michael@boomapests.com.au", "correct-horse-battery");
+await pp.goto(B + "/forms/#/settings/users"); await pp.waitForSelector("[data-u=add]"); await pp.click("[data-u=add]");
+await pp.screenshot({ path: "out/u-4-phone.png", fullPage: true });
+console.log("page errors:", errors.length ? errors : "none");
+await browser.close();

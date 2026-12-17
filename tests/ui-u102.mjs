@@ -1,0 +1,25 @@
+import { need as __need } from "./need.mjs";
+// Update 102 in the browser: Nurture tabs – Services due, Lapsed (win-back), Reviews (settings + Ask).
+import { createRequire } from "node:module";
+const { chromium, devices } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const p = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage(); p.on("pageerror", (e) => errors.push(e.message));
+await p.goto(B + "/forms/"); await p.fill("#email", "michael@boomapests.com.au"); await p.fill("#password", "correct-horse-battery"); await p.click("button[type=submit]"); await p.waitForSelector("#mainNav a", { state: "attached" });
+await p.evaluate(() => fetch("/__test/nurture-seed", { method: "POST" }));
+await p.goto(B + "/forms/#/services-due"); await p.waitForSelector(".nurture-tabs");
+ok((await p.$$eval(".nurture-tabs .chip", (c) => c.map((x) => x.textContent))).join("|") === "Services due|Lapsed|Reviews", "three tabs");
+await p.click('.nurture-tabs a[href="#/services-due/lapsed"]'); await p.waitForSelector("[data-winback]");
+ok(/Old Mate/.test(await p.textContent("#app")) && /13 months ago/.test(await p.textContent("#app")), "lapsed customer listed with how long");
+await p.click("[data-winback]"); await p.click("[data-winback]"); await p.waitForTimeout(800);
+ok(/win-back sent/.test(await p.textContent("#app")), "win-back sent and shown");
+await p.click('.nurture-tabs a[href="#/services-due/reviews"]'); await p.waitForSelector('input[name="revBy"]');
+ok(await p.isChecked('input[name="revBy"][value="highlevel"]'), "reviews start on HighLevel");
+ok(await p.$(".alert.warn") && /Google review link/.test(await p.textContent(".alert.warn")), "asks for the Google review link first");
+await p.check('input[name="revBy"][value="booma"]'); await p.click("#revSave"); await p.waitForTimeout(600);
+const st = await p.evaluate(async () => (await (await fetch("/api/settings/nurture")).json()).settings.reviewsBy);
+ok(st === "highlevel" && /Google review link/.test(await p.textContent("#toast, .toast").catch(() => "")), "can't switch to Booma without the link (saved setting still HighLevel, message shown)");
+await p.screenshot({ path: "out/u102-reviews.png", fullPage: true });
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

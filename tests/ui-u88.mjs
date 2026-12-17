@@ -1,0 +1,56 @@
+import { need as __need } from "./need.mjs";
+// Update 88 in the browser: schedule Map (pins, day routes, tap a pin → Open job), Who's nearby in Book a job.
+import { createRequire } from "node:module";
+const { chromium } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const a = await (await browser.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
+a.on("pageerror", (e) => errors.push(e.message));
+await a.route("https://tile.openstreetmap.org/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }));
+await a.goto(B + "/forms/"); await a.fill("#email", "michael@boomapests.com.au"); await a.fill("#password", "correct-horse-battery"); await a.click("button[type=submit]"); await a.waitForSelector("#mainNav a", { state: "attached" });
+const today = await a.evaluate(() => new Date(Date.now() + 36e6).toISOString().slice(0, 10));
+await a.goto(B + "/forms/#/schedule/day/" + today); await a.waitForSelector("[data-map-toggle]");
+await a.click("[data-map-toggle]");
+await a.waitForSelector(".bmap-pin", { timeout: 15000 });
+const pins = await a.$$eval(".bmap-pin > span", (p) => p.map((x) => x.textContent));
+ok(pins.length === 3, "today's 3 jobs are pinned, numbered in order per technician: " + pins.join(","));
+await a.waitForFunction(() => /km, .* driving/.test(document.getElementById("schedMapSide").textContent), null, { timeout: 10000 });
+const side = await a.textContent("#schedMapSide");
+ok(/Michael Johnson.* 2 jobs · about [\d.]+ km/.test(side), "Michael's route: 2 jobs, rough km and drive time");
+ok(/OpenRouteService key/.test(side), "says how to get road distances");
+ok((await a.$$(".bmap-svg polyline")).length === 2, "one route line, with its white edge (Michael has 2 jobs today)");
+await a.screenshot({ path: "out/u88-map-day.png" });
+await a.click(".bmap-pin >> nth=0");
+await a.waitForSelector(".map-pick");
+ok(/Open job/.test(await a.textContent(".map-pick")), "tapping a pin shows the job");
+await a.click(".map-pick [data-job]"); await a.waitForSelector(".modal", { timeout: 8000 });
+ok(true, "Open job opens the job window over the map");
+await a.click("[data-modal-back]", { position: { x: 5, y: 5 } }); await a.waitForTimeout(400);
+const z0 = await a.evaluate(() => document.querySelector(".bmap-tiles img").src.split("/")[3]);
+await a.click('[data-bz="1"]'); await a.waitForTimeout(200);
+const z1 = await a.evaluate(() => document.querySelector(".bmap-tiles img").src.split("/")[3]);
+ok(Number(z1) === Number(z0) + 1, "zoom in works (" + z0 + " → " + z1 + ")");
+// week view: pins show the day
+await a.goto(B + "/forms/#/schedule/week/" + today); await a.waitForSelector(".bmap-pin", { timeout: 15000 });
+const wk = await a.$$eval(".bmap-pin > span", (p) => p.map((x) => x.textContent));
+ok(wk.length >= 3 && wk.every((x) => /^[A-Z][a-z]$/.test(x)), "week map (map stays on) shows the jobs with their day: " + wk.join(","));
+await a.screenshot({ path: "out/u88-map-week.png" });
+await a.click("[data-map-toggle]"); await a.waitForSelector(".sched-main");
+ok(!(await a.$(".bmap")), "Map off goes back to the list");
+
+// Book a job: Who's nearby
+await a.goto(B + "/forms/#/schedule/new?date=" + today); await a.waitForSelector("#bkAddr");
+await a.fill("#bkAddr", "7 Rainbow St, Sandgate QLD 4017");
+await a.click("#bkNearGo");
+await a.waitForSelector("[data-bk-near]", { timeout: 15000 });
+const first = await a.textContent("[data-bk-near] >> nth=0");
+ok(/Michael Johnson/.test(first) && /from a job in Sandgate/.test(first), "closest first: " + first.replace(/\s+/g, " "));
+await a.screenshot({ path: "out/u88-nearby.png" });
+await a.click("[data-bk-near] >> nth=0"); await a.waitForTimeout(300);
+ok((await a.inputValue("#bkDate")) === today, "tapping it sets the date");
+const techSel = await a.$("#bkTech");
+ok(!techSel || (await a.$eval("#bkTech", (s) => s.options[s.selectedIndex].text)) === "Michael Johnson", "and the technician");
+ok((await a.inputValue("#bkAddr")) === "7 Rainbow St, Sandgate QLD 4017", "the address stays");
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

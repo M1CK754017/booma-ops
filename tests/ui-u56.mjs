@@ -1,0 +1,30 @@
+import { need as __need } from "./need.mjs";
+// Update 56: a product's usual area that the form doesn't offer is never ticked invisibly (Active Termite "invalid choice").
+import { createRequire } from "node:module";
+const { chromium } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const page = await (await browser.newContext({ viewport: { width: 1360, height: 950 } })).newPage(); page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(B + "/forms/"); await page.fill("#email", "michael@boomapests.com.au"); await page.fill("#password", "correct-horse-battery"); await page.click("button[type=submit]");
+await page.waitForSelector("#mainNav a", { state: "attached" });
+const api = (path, method, body) => page.evaluate(async ([p, m, b]) => { const r = await fetch(p, { method: m || "GET", headers: b ? { "Content-Type": "application/json" } : {}, body: b ? JSON.stringify(b) : undefined }); return r.json(); }, [path, method, body]);
+const prods = (await api("/api/settings/products")).products.filter((p) => p.active);
+const p = prods[0]; await api("/api/settings/products/" + p.id, "PUT", { ...p, default_area: "Internal" });
+await page.goto(B + "/forms/#/new/active-termite-service-report?contact=c_jasmin&preset="); await page.waitForSelector("[data-section=products]");
+await page.click('[data-add-row="products"]').catch(() => {}); await page.waitForSelector("[data-path='products.0.productId']");
+await page.selectOption("[data-path='products.0.productId']", p.id); await page.waitForTimeout(400);
+const area = await page.evaluate(() => JSON.stringify((window.__S || {}).x));
+void area;
+ok((await page.locator("[data-section=products] [data-multi$='.area'].on").count()) === 0, "no area ticked (Internal isn't a termite choice)");
+await page.click("[data-section=products] [data-multi$='.area'][data-value='Subfloor']");
+await page.click("#submitBtn").catch(() => {});
+await page.waitForTimeout(800);
+ok(!(await page.textContent("[data-section=products]")).includes("invalid choice"), "no 'invalid choice' on Area applied to");
+// pest report still ticks its usual area
+await page.goto(B + "/forms/#/new/pest-service-report?contact=c_jasmin&preset="); await page.waitForSelector("[data-section=products]");
+await page.click('[data-add-row="products"]').catch(() => {}); await page.waitForSelector("[data-path='products.0.productId']");
+await page.selectOption("[data-path='products.0.productId']", p.id); await page.waitForTimeout(400);
+ok((await page.locator("[data-section=products] [data-multi$='.area'][data-value='Internal'].on").count()) === 1, "general pest report still ticks the usual area");
+ok(!errors.length, "no page errors " + errors.join(" | "));
+await browser.close();

@@ -1,0 +1,51 @@
+import { need as __need } from "./need.mjs";
+// Update 111: on an iPhone the Square link is ready before the tap (a plain link), follows amount changes, and says so if Square doesn't open.
+import { createRequire } from "node:module";
+const { chromium, devices } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(B + "/forms/"); await page.fill("#email", "michael@boomapests.com.au"); await page.fill("#password", "correct-horse-battery"); await page.click("button[type=submit]");
+await page.waitForSelector("#mainNav a", { state: "attached" });
+const api = (path, method, body) => page.evaluate(async ([p, m, b]) => (await fetch(p, { method: m || "GET", headers: b ? { "Content-Type": "application/json" } : {}, body: b ? JSON.stringify(b) : undefined })).json(), [path, method, body]);
+const cust = (await api("/api/invoicing/customers", "POST", { ghlContactId: "c_jasmin" })).customer;
+const inv = (await api("/api/invoices", "POST", { customerId: cust.id, reference: "General pest", lineItems: [{ description: "General pest – standard house", quantity: 1, unitPrice: 285 }] })).invoice;
+await page.goto(B + "/forms/#/invoice/" + inv.id); await page.waitForSelector('[data-pay="tap"]');
+await page.click('[data-pay="tap"]');
+ok(/Getting Square ready/.test(await page.textContent("#sqOpen")) || await page.$("#sqOpen[href]"), "panel opens at once (button says it's getting ready)");
+await page.waitForSelector("#sqOpen[href]"); await page.waitForTimeout(600);
+const box = await page.$eval("#sqOpen", (a) => { const r = a.getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; });
+ok(box[0] >= 0 && box[1] <= box[2] - 60, "the panel scrolls into view, Open Square on screen (" + box.map(Math.round).join("/") + ")");
+const href = await page.getAttribute("#sqOpen", "href");
+ok(await page.$eval("#sqOpen", (a) => a.tagName) === "A", "Open Square is a plain link, so the tap itself opens Square");
+const data = JSON.parse(decodeURIComponent(href.split("data=")[1]));
+ok(href.startsWith("square-commerce-v1://payment/create?data=") && data.amount_money.amount === 28500 && data.client_id === "sq0idp-BOOMA", "iPhone link: Square app, $285.00");
+await page.fill("#tapAmt", "100"); await page.waitForTimeout(150);
+ok(!(await page.$("#sqOpen[href]")), "changing the amount puts the link on hold…");
+await page.waitForFunction(() => { const a = document.querySelector("#sqOpen[href]"); return a && decodeURIComponent(a.href).includes('"amount":10000'); }, null, { timeout: 5000 });
+ok(true, "…and gets a new one for $100.00");
+await page.screenshot({ path: "out/u111-ready.png" });
+// Square isn't on this test phone: the link goes nowhere, so after 3 seconds Booma says so
+await page.click("#sqOpen").catch(() => {});
+ok(/Opening Square/.test(await page.textContent("#sqOpen")), "tap shows Opening Square…");
+await page.waitForSelector(".sq-failed", { timeout: 6000 });
+ok(/Square didn.t open/.test(await page.textContent(".sq-failed")) && /Square Point of Sale/.test(await page.textContent(".sq-failed")), "after 3 s: Square didn't open, with what to check");
+await page.screenshot({ path: "out/u111-failed.png" });
+await page.click("[data-sq-retry]"); await page.waitForSelector("#sqOpen[href]");
+ok(!(await page.$(".sq-failed")), "Try again gets a fresh link and clears the message");
+// When Square does open (Booma goes to the background), no message
+await page.evaluate(() => { document.getElementById("sqOpen").addEventListener("click", (e) => e.preventDefault(), { once: true }); });
+await page.click("#sqOpen");
+await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+await page.waitForTimeout(3500);
+ok(!(await page.$(".sq-failed")), "no message when Square opened");
+await page.evaluate(() => { delete document.visibilityState; });
+// Record a Square payment from the message
+await page.evaluate(() => { document.getElementById("sqOpen").addEventListener("click", (e) => e.preventDefault(), { once: true }); });
+await page.click("#sqOpen"); await page.waitForSelector(".sq-failed", { timeout: 6000 });
+await page.click('.sq-failed [data-pay="square"]'); await page.waitForSelector("#squareForm");
+ok(true, "Record a Square payment opens the manual form");
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

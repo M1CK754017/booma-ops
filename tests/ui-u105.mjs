@@ -1,0 +1,31 @@
+import { need as __need } from "./need.mjs";
+// Update 105 in the browser: Settings › Money › Price list – paste a table, item codes shown, picker on an invoice sets the item.
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+const { chromium } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); p.on("pageerror", (e) => errors.push(e.message));
+await p.goto(B + "/forms/"); await p.fill("#email", "michael@boomapests.com.au"); await p.fill("#password", "correct-horse-battery"); await p.click("button[type=submit]"); await p.waitForSelector("#mainNav a", { state: "attached" });
+await p.goto(B + "/forms/#/settings/prices"); await p.waitForSelector("#svcPaste");
+await p.click("#svcPaste"); await p.fill("#svcPasteText", readFileSync("out/michael-items.tsv", "utf8")); await p.click("#svcPasteCheck");
+await p.waitForSelector("#svcPasteGo"); ok(/Load 27 items/.test(await p.textContent("#svcPasteGo")), "check shows 27 items to load");
+await p.click("#svcPasteGo"); await p.waitForFunction(() => document.querySelectorAll(".item-code").length >= 27);
+const txt = await p.textContent("#app");
+ok(/BPC-TI/.test(txt) && /\$299\.00 inc\. GST · account 1002 · Booma Pest Control/.test(txt), "list shows code, price, account and division");
+ok(/From \$180\.00 inc\. GST/.test(txt) && /Quoted · account 1003/.test(txt) && /\$15\.00 each inc\. GST/.test(txt), "pricing basis shown (From / Quoted / each)");
+ok(/not in Xero yet/.test(txt), "items not yet linked to Xero are marked");
+ok((await p.$$eval('[data-link="agreement"] option:checked', (o) => o.map((x) => x.value)))[0] === "BPC-TI", "item link: agreement → BPC-TI");
+await p.screenshot({ path: "out/u105-pricelist.png", fullPage: false });
+// invoice picker
+const cid = await p.evaluate(async () => (await (await fetch("/api/customers/new", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "person", firstName: "Pat", lastName: "Lee", phone: "0412 000 111", email: "pat@example.com", address: { street: "2 Main St", suburb: "Deagon", state: "QLD", postcode: "4017" } }) })).json()).customer.id);
+await p.goto(B + "/forms/#/invoice/for/" + cid); await p.waitForSelector('[data-line-service="0"]');
+const label = await p.$eval('[data-line-service="0"]', (s) => [...s.options].find((o) => /BPC-TI/.test(o.textContent)).textContent);
+ok(/^BPC-TI · Termite Inspection and Report – \$299\.00$/.test(label), "picker label: " + label);
+const v = await p.$eval('[data-line-service="0"]', (s) => [...s.options].find((o) => /BPC-TM-CHEM/.test(o.textContent)).value);
+await p.selectOption('[data-line-service="0"]', v);
+ok((await p.inputValue("#lp_0")) === "", "a Quoted item leaves the price blank to fill in");
+ok(/BPC-TM-CHEM/.test(await p.$eval('[data-line-service="0"] option:checked', (o) => o.textContent)), "the line shows its item");
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

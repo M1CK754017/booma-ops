@@ -1,0 +1,25 @@
+import { need as __need } from "./need.mjs";
+// Update 79 in the browser: Settings › Business › Backups (admin) – warning before the first backup, Back up now, list, download.
+import { createRequire } from "node:module";
+const { chromium } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })).newPage(); page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(B + "/forms/"); await page.fill("#email", "michael@boomapests.com.au"); await page.fill("#password", "correct-horse-battery"); await page.click("button[type=submit]");
+await page.waitForSelector("#mainNav a", { state: "attached" });
+await page.waitForFunction(() => /No database backup yet/.test(document.getElementById("app").textContent), null, { timeout: 10000 }).catch(() => {});
+ok(/No database backup yet/.test(await page.textContent("#app")), "Home: No database backup yet");
+await page.goto(B + "/forms/#/settings/backups"); await page.waitForSelector("#bkNow");
+ok(/No backup has been made yet/.test(await page.textContent("#settingsBody")), "Backups screen says none yet");
+await page.click("#bkNow"); await page.waitForSelector("#settingsBody .alert.ok");
+ok(/Last good backup/.test(await page.textContent("#settingsBody")) && /Backed up by hand/.test(await page.textContent("#settingsBody table")), "Back up now: last good backup and the copy listed");
+ok(/bucket lock add booma-ops-files/.test(await page.textContent("pre.code")), "shows the lock command for monthly copies");
+await page.screenshot({ path: "out/u79-backups.png", fullPage: true });
+const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#settingsBody table a")]);
+ok(/^booma-(manual|monthly|daily)-.*\.json\.gz$/.test(dl.suggestedFilename()), "download: " + dl.suggestedFilename());
+await page.goto(B + "/forms/#/"); await page.waitForTimeout(1500);
+ok(!/No database backup yet/.test(await page.textContent("#app")), "Home warning gone");
+console.log("page errors:", errors.length ? errors.join(" | ") : "none");
+if (errors.length) process.exitCode = 1;
+await browser.close();

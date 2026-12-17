@@ -1,0 +1,36 @@
+import { need as __need } from "./need.mjs";
+import { createRequire } from "node:module";
+const { chromium, devices } = __need("playwright");
+const { totpAt } = await import(new URL("../src/lib/totp.js", import.meta.url).pathname);
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(B + "/forms/"); await page.fill("#email", "michael@boomapests.com.au"); await page.fill("#password", "correct-horse-battery"); await page.click("button[type=submit]");
+await page.waitForSelector("text=Set up two-step sign-in");
+await page.screenshot({ path: "out/t-1-setup.png", fullPage: true });
+const secret = (await page.textContent(".secret")).replace(/\s/g, "");
+await page.fill("#code", "111111"); await page.click("button[type=submit]");
+ok((await page.textContent(".error")).includes("didn't match"), "wrong code message");
+await page.fill("#code", await totpAt(secret, Math.floor(Date.now() / 30000))); await page.click("button[type=submit]");
+await page.waitForSelector(".codes");
+await page.screenshot({ path: "out/t-2-codes.png", fullPage: true });
+await page.click("button[type=submit]"); // not ticked → browser blocks
+ok(page.url().includes("/login/2fa"), "must tick 'I've saved my backup codes'");
+await page.check("[name=saved]"); await page.click("button[type=submit]");
+await page.waitForSelector("#mainNav a", { state: "attached" });
+ok(true, "signed in to Booma after set-up");
+await page.goto(B + "/forms/#/settings/users"); await page.waitForSelector("text=Two-step sign-in on");
+ok((await page.textContent("body")).includes("10 backup codes left"), "Users page shows 2FA on, 10 codes");
+await page.click('[data-u="codes"]'); await page.click('[data-u="codes"]'); await page.waitForSelector("#newCodes");
+ok((await page.locator("#newCodes .codes-grid span").count()) === 10, "new backup codes shown");
+await page.screenshot({ path: "out/t-3-users.png", fullPage: false });
+// another phone: code screen
+const p2 = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage();
+await p2.goto(B + "/forms/"); await p2.fill("#email", "michael@boomapests.com.au"); await p2.fill("#password", "correct-horse-battery"); await p2.click("button[type=submit]");
+await p2.waitForSelector("text=Enter your code");
+await p2.screenshot({ path: "out/t-4-code.png", fullPage: true });
+await p2.fill("#code", await totpAt(secret, Math.floor(Date.now() / 30000) + 1)); await p2.click("button[type=submit]");
+await p2.waitForSelector("#mainNav a", { state: "attached" }); ok(true, "second phone signs in with a code");
+console.log("page errors:", errors.length ? errors : "none"); await browser.close();

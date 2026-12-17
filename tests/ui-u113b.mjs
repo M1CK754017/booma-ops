@@ -1,0 +1,28 @@
+import { need as __need } from "./need.mjs";
+// Update 113: a technician's lower price on a new invoice asks why, then creates it.
+import { createRequire } from "node:module";
+const { chromium, devices } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const signIn = async (p, e, pw) => { await p.goto(B + "/forms/"); await p.fill("#email", e); await p.fill("#password", pw); await p.click("button[type=submit]"); await p.waitForSelector("#mainNav a", { state: "attached" }); };
+await fetch(B + "/__test/u112-seed");
+const a = await (await browser.newContext()).newPage();
+await signIn(a, "michael@boomapests.com.au", "correct-horse-battery");
+await a.evaluate(async () => { await fetch("/api/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Tina Tech", email: "tina@b.com", role: "technician", password: "tech-password-1" }) }); });
+const p = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage(); p.on("pageerror", (e) => errors.push(e.message));
+await signIn(p, "tina@b.com", "tech-password-1");
+await p.goto(B + "/forms/#/invoice/for/cus_jas"); await p.waitForSelector("#svc_0", { timeout: 15000 });
+await p.selectOption("#svc_0", "sv_gp"); await p.waitForTimeout(200);
+await p.fill("#lp_0", "180"); await p.dispatchEvent("#lp_0", "change");
+ok(true, "picked General pest and typed $180");
+await p.click("#invPreviewBtn"); await p.waitForSelector("#invCreate"); await p.click("#invCreate"); await p.waitForSelector("#priceWhy", { timeout: 10000 });
+ok(/Price list \$220\.00/.test(await p.textContent("#priceWhy")), "dialog shows the price-list price");
+await p.screenshot({ path: "out/u113-pricewhy.png" });
+await p.selectOption("#priceWhy #chgReason", "discount"); await p.click('[data-pw="ok"]');
+await p.waitForFunction(() => /#\/invoice\/inv_/.test(location.hash), null, { timeout: 15000 }).catch(() => {});
+ok(/#\/invoice\/inv_/.test(await p.evaluate(() => location.hash)), "invoice created after giving the reason");
+const n = await a.evaluate(async () => (await (await fetch("/api/invoice-changes")).json()).unreviewed);
+ok(n === 1, "the office has 1 change to check");
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

@@ -1,0 +1,23 @@
+import { need as __need } from "./need.mjs";
+// Update 103 in the browser: Schedule › Day › Best order – plan, keep a job, move.
+import { createRequire } from "node:module";
+const { chromium } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); p.on("pageerror", (e) => errors.push(e.message));
+await p.goto(B + "/forms/"); await p.fill("#email", "michael@boomapests.com.au"); await p.fill("#password", "correct-horse-battery"); await p.click("button[type=submit]"); await p.waitForSelector("#mainNav a", { state: "attached" });
+const D = await p.evaluate(() => fetch("/__test/route-day", { method: "POST" }).then((r) => r.text()));
+await p.goto(B + "/forms/#/schedule/day/" + D); await p.waitForSelector('a[href="#/best-order/' + D + '"]');
+await p.click('a[href="#/best-order/' + D + '"]'); await p.waitForSelector(".bo-sum", { timeout: 20000 });
+const sum = await p.textContent(".bo-sum");
+ok(/Saves\s*\d+ min/.test(sum), "summary: " + sum.replace(/\s+/g, " "));
+ok((await p.$$(".bo-list li")).length === 4, "4 jobs in the suggested order");
+ok(await p.isChecked('[data-keep="r3"]'), "the confirmed job starts ticked to keep its time");
+const moves = await p.$$(".bo-list li.bo-moved"); ok(moves.length >= 2, moves.length + " jobs highlighted as moving");
+await p.screenshot({ path: "out/u103-best-order.png", fullPage: true });
+await p.click("#boApply"); await p.click("#boApply");
+await p.waitForFunction(() => /already the best/.test(document.body.textContent), null, { timeout: 15000 });
+ok(true, "after moving, the order is already the best");
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();

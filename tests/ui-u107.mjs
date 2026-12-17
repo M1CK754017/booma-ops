@@ -1,0 +1,40 @@
+import { need as __need } from "./need.mjs";
+// Update 107 in the browser: light / dark / match my device, saved with the login; printing stays light.
+import { createRequire } from "node:module";
+const { chromium, devices } = __need("playwright");
+const B = "http://localhost:8787";
+const browser = await chromium.launch(); const errors = [];
+const ok = (c, m) => { if (!c) { console.log("FAIL:", m); process.exitCode = 1; } else console.log("ok -", m); };
+const login = async (p) => { await p.goto(B + "/forms/"); await p.fill("#email", "michael@boomapests.com.au"); await p.fill("#password", "correct-horse-battery"); await p.click("button[type=submit]"); await p.waitForSelector("#mainNav a", { state: "attached" }); };
+const theme = (p) => p.evaluate(() => document.documentElement.getAttribute("data-theme"));
+const bg = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const d = await (await browser.newContext({ viewport: { width: 1500, height: 900 } })).newPage(); d.on("pageerror", (e) => errors.push(e.message));
+await login(d); await d.waitForSelector(".dash-head .theme-pick");
+ok(await theme(d) === "light", "starts light");
+const lightBg = await bg(d);
+await d.click('.dash-head [data-theme-set="dark"]'); await d.waitForTimeout(300);
+ok(await theme(d) === "dark" && (await bg(d)) !== lightBg, "Dark under your name switches straight away (" + await bg(d) + ")");
+ok(await d.$eval('.dash-head [data-theme-set="dark"]', (b) => b.classList.contains("on")), "the chosen button is marked");
+const card = await d.$eval("#homeAttention", (c) => getComputedStyle(c).backgroundColor);
+ok(card === "rgb(22, 30, 26)", "cards are dark: " + card);
+await d.emulateMedia({ media: "print" });
+ok((await bg(d)) === lightBg, "printing uses the light colours");
+await d.emulateMedia({ media: "screen" });
+// Another device, same person: the choice follows the login
+const p = await (await browser.newContext({ ...devices["iPhone 13"] })).newPage(); p.on("pageerror", (e) => errors.push(e.message));
+await login(p); await p.waitForTimeout(500);
+ok(await theme(p) === "dark", "on a phone the same person gets dark (saved with their login)");
+await p.goto(B + "/forms/#/more"); await p.click('a.tile[href="#/appearance"]'); await p.waitForSelector(".theme-cards");
+await p.emulateMedia({ colorScheme: "light" });
+await p.click('[data-theme-set="auto"]'); await p.waitForTimeout(300);
+ok(await theme(p) === "light", "Match my device: phone set to light → light");
+await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(300);
+ok(await theme(p) === "dark", "…and follows the phone when it switches to dark");
+const meta = await p.$eval('meta[name="theme-color"]', (m) => m.content);
+ok(meta === "#0e1411", "phone status bar colour follows: " + meta);
+// reload: no flash of light while loading (choice applied before the app draws)
+await p.reload(); ok(await theme(p) === "dark", "after reloading, dark straight away");
+await p.click('[data-theme-set="light"]').catch(() => {}); 
+await d.evaluate(() => fetch("/api/me/theme", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: "light" }) }));
+ok(errors.length === 0, "no page errors " + errors.join(" | "));
+await browser.close();
