@@ -51,10 +51,11 @@ export function buildToml(base, { worker, db, dbId, bucket }) {
 const q = (v) => (v === undefined || v === null ? "NULL" : "'" + String(v).replace(/'/g, "''") + "'");
 
 /** First data for the new copy: generic starter pack, setup checklist, the business's name, and its first admin. */
-export function seedSql({ business, shortName, prefix, adminId, adminEmail, adminName, passwordHash, now = new Date().toISOString() }) {
+export function seedSql({ business, shortName, prefix, adminId, adminEmail, adminName, passwordHash, now = new Date().toISOString(), demo = false }) {
   const set = (k, v) => `INSERT INTO app_settings (key, value) VALUES (${q(k)}, ${q(JSON.stringify(v))}) ON CONFLICT(key) DO UPDATE SET value = excluded.value;`;
   return [
-    set("setup", { pack: "generic", status: "pending", createdAt: now }),
+    // update 124: the demo copy looks like Booma's own app (no first-run setup steps)
+    set("setup", demo ? { pack: "booma", status: "done", demo: true, createdAt: now } : { pack: "generic", status: "pending", createdAt: now }),
     set("business", { name: business, prefix, seeded: true, version: String(Date.parse(now)) }),
     set("branding", { appName: business, shortName, version: String(Date.parse(now)) }),
     "INSERT OR REPLACE INTO app_settings (key, value) VALUES ('office_suburb', '');",
@@ -81,4 +82,13 @@ export function randomPassword(n = 16) {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(n));
   return Array.from(bytes, (b) => abc[b % abc.length]).join("");
+}
+
+/** Update 124: the demo copy's wrangler.toml – the copy's, plus DEMO_MODE = "1" (pretend services, made-up data). */
+export function demoToml(toml) {
+  const lines = String(toml).split("\n").filter((l) => !/^\s*DEMO_MODE\s*=/.test(l));
+  const at = lines.findIndex((l) => /^\s*\[vars\]\s*$/.test(l));
+  if (at >= 0) lines.splice(at + 1, 0, 'DEMO_MODE = "1"');
+  else { while (lines.length && lines[lines.length - 1] === "") lines.pop(); lines.push("", "[vars]", 'DEMO_MODE = "1"', ""); }
+  return lines.join("\n").replace(/^# Made by scripts\/new-copy\.mjs – a separate copy of the app for one business\./, "# Made by scripts/new-copy.mjs --demo – the demo copy: made-up data, pretend HighLevel/Xero/Stripe, nothing is sent.");
 }

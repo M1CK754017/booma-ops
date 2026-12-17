@@ -14,6 +14,9 @@
  */
 import { openImap, ImapError } from "./imap.js";
 import { sendSmtp, testSmtp, buildMessage, SmtpError } from "./smtp.js";
+import { addToOutbox } from "../demo/fakes.js"; // update 124
+
+const inDemo = (env) => String(env?.DEMO_MODE || "") === "1"; // update 124: the demo copy never logs in to a mailbox
 import { readEmail } from "./mime.js";
 import { sealSecret, openSecret } from "./integrations.js";
 import { askJson } from "./ai.js";
@@ -116,6 +119,10 @@ export async function testMailbox(env, address) {
   const s = await inboxSettings(env);
   const mb = s.mailboxes.find((m) => m.address === String(address || "").toLowerCase());
   if (!mb) throw new ImapError("Save the mailbox first.");
+  if (inDemo(env)) { // update 124: pretend mailboxes
+    const n = (await env.DB.prepare("SELECT COUNT(*) AS n FROM inbox_messages WHERE mailbox = ?").bind(mb.address).first())?.n || 0;
+    return { ok: true, demo: true, messages: n, sentFolder: "Sent Items", folders: 6, sending: { ok: true } };
+  }
   const c = await connectMailbox(env, s, mb);
   try {
     const st = await c.status("INBOX");
@@ -143,7 +150,7 @@ export function replyTarget(m) {
 export async function sendReply(env, user, m, { from, to, cc, subject, text }) {
   const s = await inboxSettings(env);
   const mb = s.mailboxes.find((x) => x.address === String(from || "").toLowerCase());
-  if (!mb || !mb.box) throw new SmtpError("Choose one of your mailboxes (with its password saved) to send from.");
+  if (!mb || (!mb.box && !inDemo(env))) throw new SmtpError("Choose one of your mailboxes (with its password saved) to send from.");
   const toList = String(to || "").split(/[,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
   const ccList = String(cc || "").split(/[,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (!toList.length) throw new SmtpError("Who is it to? Type their email address.");
@@ -163,15 +170,19 @@ export async function sendReply(env, user, m, { from, to, cc, subject, text }) {
       sigText = [row.name, row.sig_title, row.sig_mobile || row.phone, env.BUSINESS_NAME].filter(Boolean).join("\n");
     }
   } catch (e) { console.error("Inbox reply: signature", e.message); }
-  const pass = await openSecret(env, mb.box);
+  const pass = inDemo(env) ? "" : await openSecret(env, mb.box);
   const isRfcId = String(m.msg_key || "").startsWith("<");
   const msg = buildMessage({
     fromName: user.name || env.BUSINESS_NAME || "", from: mb.address, to: toList.map((email) => ({ email })), cc: ccList.map((email) => ({ email })), subject: subj,
     inReplyTo: isRfcId ? m.msg_key : null, references: [], text: body + (sigText ? "\n\n" + sigText : ""), html: textToHtml(body) + (sigHtml ? "<br>" + sigHtml : "")
   });
+  let saved = 0, note = null;
+  if (inDemo(env)) { // update 124: the demo keeps it in the Demo outbox instead of sending it
+    await addToOutbox(env.DB, { channel: "email", via: "Mailbox " + mb.address, toName: m.from_name || null, toAddress: [...toList, ...ccList].join(", "), subject: subj, body });
+    note = "Demo: not really sent – it's in the Demo outbox.";
+  } else {
   await sendSmtp({ host: s.server, port: s.smtpPort || 465, user: mb.address, pass }, { from: mb.address, to: [...toList, ...ccList], raw: msg.raw });
   // a copy in Sent so it shows in Outlook (sending already worked – a failure here is only a note)
-  let saved = 0, note = null;
   try {
     const c = await openImap({ host: s.server, port: s.port, user: mb.address, pass });
     try {
@@ -180,6 +191,7 @@ export async function sendReply(env, user, m, { from, to, cc, subject, text }) {
       if (folder) { await c.append(folder, msg.raw); saved = 1; } else note = "No Sent folder found, so there's no copy in Outlook.";
     } finally { await c.logout(); }
   } catch (e) { note = "Sent, but a copy couldn't be put in your Sent folder: " + e.message; }
+  }
   const at = nowIso(), rid = newId("rpl_");
   await env.DB.prepare("INSERT INTO inbox_replies (id, message_id, mailbox, to_addr, cc_addr, subject, body, rfc_id, saved_to_sent, note, sent_by, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
     .bind(rid, m.id, mb.address, toList.join(", "), ccList.join(", ") || null, subj, body, msg.messageId, saved, note, user.id, at).run();
@@ -190,6 +202,7 @@ export async function sendReply(env, user, m, { from, to, cc, subject, text }) {
 
 // ---------- the 5-minute run ----------
 export async function inboxCron(env, now = new Date(), { force = false } = {}) {
+  if (inDemo(env)) return { ran: false, why: "demo" }; // update 124: the demo's emails are made up, no mailbox is checked
   const s = await inboxSettings(env);
   if (!s.on && !force) return { ran: false, why: "off" };
   if (await supportPaused(env)) return { ran: false, why: "paused" };

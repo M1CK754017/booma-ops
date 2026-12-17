@@ -38,8 +38,17 @@
     document.body.classList.add("viewing-as");
     document.getElementById("viewAsExit").addEventListener("click", () => setViewAs(""));
   }
+  // Update 124: the demo copy – a bar on every screen so no one mistakes it for the real thing.
+  function demoBanner() {
+    if (!ME || !ME.demo || document.getElementById("demoBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "demoBar"; bar.className = "demo-bar"; bar.setAttribute("role", "status");
+    bar.innerHTML = '<span><strong>Demo</strong> – made-up data, nothing is sent</span>' + (ME.role === "admin" || ME.role === "office" ? '<a href="#/demo-outbox" class="btn small">Outbox</a>' : "");
+    document.body.insertBefore(bar, document.body.firstChild);
+    document.body.classList.add("is-demo");
+  }
   async function me() {
-    if (!ME) { const r = await api("/api/me"); ME = r.user; ME.setup = r.setup; applyTheme(r.theme || "light"); /* update 107 */ ME.sopsToSign = r.sopsToSign || 0; ME.hrToDo = r.hrToDo || 0; viewAsBanner(); } // update 69: setup "pending" on a new business's copy; update 70: View as banner
+    if (!ME) { const r = await api("/api/me"); ME = r.user; ME.setup = r.setup; ME.demo = Boolean(r.demo); demoBanner(); applyTheme(r.theme || "light"); /* update 107 */ ME.sopsToSign = r.sopsToSign || 0; ME.hrToDo = r.hrToDo || 0; viewAsBanner(); } // update 69: setup "pending" on a new business's copy; update 70: View as banner
     return ME;
   }
   function isManager() { return ME && (ME.role === "admin" || ME.role === "office"); }
@@ -5643,6 +5652,7 @@
         tile("#/hr/me", "customer", "My HR file", ME && ME.hrToDo ? { key: "hrToDo", badge: ME.hrToDo + " to do", badgeKind: "warn" } : { key: "hrToDo" })
       ]) +
       group("Me", [
+        ME && ME.demo && mgr ? tile("#/demo-outbox", "mail", "Demo outbox") : "", // update 124
         tile("#/appearance", "weather", "Light or dark"), // update 107
         tile("#/signature", "mail", "Email signature"),
         tile("#/calendar-link", "jobs", "Calendar link"),
@@ -12314,6 +12324,45 @@
   };
   const ibxWaited = (iso) => { const h = (Date.now() - Date.parse(iso)) / 3600e3; return h < 1 ? "under an hour" : h < 48 ? Math.round(h) + " hours" : Math.round(h / 24) + " days"; };
 
+  // ---------- Update 124: Demo outbox – every text and email the demo would have sent ----------
+  const htmlToPlain = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, "$&\n"); d.querySelectorAll("script,style").forEach((x) => x.remove()); return (d.textContent || "").replace(/\n{3,}/g, "\n\n").trim(); };
+  async function showDemoOutbox(params) {
+    S.sub = null; setStatus("");
+    if (!ME.demo) { app.innerHTML = '<div class="alert">This is only in the demo copy.</div>'; return; }
+    const ch = params.get("channel") || "", q = params.get("q") || "";
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    let d;
+    try { d = await api("/api/demo/outbox?channel=" + encodeURIComponent(ch) + "&q=" + encodeURIComponent(q)); }
+    catch (e) { app.innerHTML = '<div class="alert">' + esc(e.message) + "</div>"; return; }
+    const chip = (v, label) => '<a class="chip small' + (v === ch ? " on" : "") + '" href="#/demo-outbox' + (v || q ? "?" + new URLSearchParams(Object.entries({ channel: v, q }).filter((x) => x[1])).toString() : "") + '">' + label + "</a>";
+    const item = (m) => {
+      const body = m.channel === "email" ? htmlToPlain(m.body) : String(m.body || "");
+      return '<li class="demo-msg"><div class="ibx-top"><span class="pill ' + (m.channel === "sms" ? "ok" : "") + '">' + (m.channel === "sms" ? "Text" : "Email") + "</span> <strong>" + esc(m.to_name || m.to_address || "") + "</strong>" +
+        '<span class="muted small" style="margin-left:auto">' + esc(ibxAgo(m.created_at)) + "</span></div>" +
+        '<div class="muted small">To ' + esc(m.to_address || "") + " · via " + esc(m.via) + "</div>" + (m.subject ? '<div class="ibx-subj">' + esc(m.subject) + "</div>" : "") +
+        '<div class="demo-body">' + esc(body.length > 1200 ? body.slice(0, 1200) + "…" : body) + "</div></li>";
+    };
+    app.innerHTML = "<h1>Demo outbox</h1>" +
+      '<p class="muted">Every text and email this demo would have sent – to customers, staff and companies. In the demo nothing actually goes out; it all lands here so you can see what people would get.</p>' +
+      '<div class="hr-tabs">' + chip("", "All") + chip("sms", "Texts") + chip("email", "Emails") + "</div>" +
+      '<form id="dobSearch" class="btn-row" style="margin:8px 0"><input type="search" name="q" value="' + esc(q) + '" placeholder="Search name, number, words" style="flex:1"><button class="btn small">Search</button></form>' +
+      '<p class="muted small">' + (d.messages.length ? "Showing " + d.messages.length + " of " + d.total + " (newest first)." : "Nothing here yet.") + "</p>" +
+      '<ul class="list plain demo-list">' + d.messages.map(item).join("") + "</ul>" +
+      (ME.role === "admin" && !ME.viewAs ? '<div class="card" style="margin-top:18px"><h2 style="margin-top:0">Start the demo again</h2><p class="muted">Puts all the made-up data back the way it started: customers, jobs, reports, invoices, quotes, emails and this outbox. Everything people have added or changed is wiped. Everyone\'s logins stay, and so do the business name, logo and settings.</p>' +
+        '<button type="button" class="btn danger" id="demoReset">Start the demo again</button></div>' : "");
+    document.getElementById("dobSearch").addEventListener("submit", (ev) => {
+      ev.preventDefault(); const v = new FormData(ev.target).get("q") || "";
+      location.hash = "#/demo-outbox" + (ch || v ? "?" + new URLSearchParams(Object.entries({ channel: ch, q: v }).filter((x) => x[1])).toString() : "");
+    });
+    const rb = document.getElementById("demoReset");
+    if (rb) rb.addEventListener("click", async () => {
+      if (!rb.dataset.armed) { rb.dataset.armed = "1"; rb.textContent = "Tap again to wipe and start again"; setTimeout(() => { if (rb.isConnected) { delete rb.dataset.armed; rb.textContent = "Start the demo again"; } }, 6000); return; }
+      rb.disabled = true; rb.textContent = "Starting again…";
+      try { await api("/api/demo/reset", { method: "POST" }); toast("The demo has started again with fresh made-up data.", 5000); location.hash = "#/"; location.reload(); }
+      catch (e) { rb.disabled = false; delete rb.dataset.armed; rb.textContent = "Start the demo again"; toast("Couldn't start again: " + e.message, 6000); }
+    });
+  }
+
   async function showInbox(view, params) {
     S.sub = null; setStatus("");
     await me();
@@ -12719,7 +12768,7 @@
     if ((wideScreens.indexOf(parts[0] || "") !== -1 || listOnly) && !(parts[0] === "customer" && parts[1] === "new")) app.classList.add("wide");
     else if (midScreens.indexOf(parts[0]) !== -1) app.classList.add("mid");
     const navKeyOf = () => ({ customer: "customers", customers: "customers", "customer-report": "customers", "lead-sources": "customers", revenue: "invoices", schedule: "schedule", jobs: "schedule", run: "", reports: "reports", new: "reports", edit: "reports", done: "reports", start: "reports",
-      invoice: "invoices", invoices: "invoices", quote: "quotes", quotes: "quotes", weather: "tools", tools: "tools", plan: "tools", settings: ME && (ME.role === "admin" || ME.role === "office") ? "settings" : "more", setup: "more", "view-as": "more", myday: "more", sops: "more", social: ME && ME.role === "admin" ? "social" : "more", team: ME && (ME.role === "admin" || ME.role === "office") ? "team" : "more", hr: ME && ME.role === "admin" ? "hr" : "more", payroll: ME && ME.role === "admin" ? "hr" : "more", "ai-team": ME && ME.role === "admin" ? "ai-team" : "more", inbox: ME && ME.role === "admin" ? "inbox" : "more", timesheets: "more", logbook: "more", register: "more", more: "more", "services-due": "services-due", payments: "invoices" })[parts[0]] || ""; // update 87: worked out after me(), so the role is known
+      invoice: "invoices", invoices: "invoices", quote: "quotes", quotes: "quotes", weather: "tools", tools: "tools", plan: "tools", settings: ME && (ME.role === "admin" || ME.role === "office") ? "settings" : "more", setup: "more", "view-as": "more", "demo-outbox": "more", myday: "more", sops: "more", social: ME && ME.role === "admin" ? "social" : "more", team: ME && (ME.role === "admin" || ME.role === "office") ? "team" : "more", hr: ME && ME.role === "admin" ? "hr" : "more", payroll: ME && ME.role === "admin" ? "hr" : "more", "ai-team": ME && ME.role === "admin" ? "ai-team" : "more", inbox: ME && ME.role === "admin" ? "inbox" : "more", timesheets: "more", logbook: "more", register: "more", more: "more", "services-due": "services-due", payments: "invoices" })[parts[0]] || ""; // update 87: worked out after me(), so the role is known
     // Filling something in: no tab bar on phones (the form has its own buttons along the bottom).
     const task = ["new", "edit"].indexOf(parts[0]) !== -1 || (parts[0] === "invoice" && ["new", "for", "draft"].indexOf(parts[1]) !== -1) ||
       (parts[0] === "quote" && ["for", "edit"].indexOf(parts[1]) !== -1) || (parts[0] === "schedule" && parts[1] === "new") || (parts[0] === "customer" && parts[1] === "new");
@@ -12739,6 +12788,7 @@
       if (parts[0] === "tools") return await showTools();
       if (parts[0] === "setup") return await showSetup();
       if (parts[0] === "view-as") return await showViewAs();
+      if (parts[0] === "demo-outbox") return await showDemoOutbox(params); // update 124
       if (parts[0] === "myday") return await showMyDay(parts[1] || "", params);
       if (parts[0] === "sops") return parts[1] ? await showSop(parts[1]) : await showSops(); // update 78
       if (parts[0] === "leave") return await showLeave(); // update 83

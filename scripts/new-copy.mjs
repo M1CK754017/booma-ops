@@ -5,6 +5,11 @@
  *   node scripts/new-copy.mjs --slug coastal --business "Coastal Termite Co" --email owner@coastal.com.au --name "Sam Owner"
  *
  * Add --dry-run first to see every step without changing anything in Cloudflare.
+ *
+ * Update 124 – the demo copy (made-up data, pretend HighLevel/Xero/Stripe, nothing is ever sent):
+ *   node scripts/new-copy.mjs --demo --slug demo --email you@example.com --name "Your Name"
+ * Same steps, plus DEMO_MODE = "1" in its wrangler.toml and, at the end, the made-up data (dated to today).
+ * Updating it later is the same as any copy (below); "Start the demo again" in its Demo outbox screen reloads the data.
  * It needs you signed in to Cloudflare in this folder (npx wrangler login) – the same account as Booma.
  *
  * What it does, in order (each step is printed before it runs; it stops at the first one that fails):
@@ -24,7 +29,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from "node:fs";
 import { webcrypto } from "node:crypto";
-import { SLUG, namesFor, parseDatabaseId, buildToml, seedSql, shortNameFor, prefixFor, nameOk, randomPassword } from "./new-copy-lib.mjs";
+import { SLUG, namesFor, parseDatabaseId, buildToml, seedSql, shortNameFor, prefixFor, nameOk, randomPassword, demoToml } from "./new-copy-lib.mjs";
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const { hashPassword } = await import("../src/lib/auth.js");
@@ -34,6 +39,9 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, arr) =>
   return acc;
 }, []));
 const dry = Boolean(args["dry-run"]);
+const demo = Boolean(args.demo); // update 124
+if (demo && !args.business) args.business = "Booma Pest Control (Demo)";
+if (demo && !args.prefix) args.prefix = "BPC";
 const fail = (msg) => { console.error("\n✗ " + msg); process.exit(1); };
 
 const slug = String(args.slug || "").toLowerCase();
@@ -72,7 +80,8 @@ if (!dbId) fail("Couldn't read the new database's ID from wrangler's answer abov
 run("Create the file store", `npx wrangler r2 bucket create ${n.bucket}`, { allowFail: Boolean(args.again) });
 
 // 3. its wrangler.toml
-const toml = buildToml(readFileSync("wrangler.toml", "utf8"), { worker: n.worker, db: n.db, dbId, bucket: n.bucket });
+let toml = buildToml(readFileSync("wrangler.toml", "utf8"), { worker: n.worker, db: n.db, dbId, bucket: n.bucket });
+if (demo) toml = demoToml(toml);
 console.log(`\n▸ Write ${n.dir}/wrangler.toml`);
 if (!dry) { mkdirSync(n.dir, { recursive: true }); writeFileSync(n.dir + "/wrangler.toml", toml); } else console.log(toml.split("\n").map((l) => "  | " + l).join("\n"));
 const cfg = `--config ${n.dir}/wrangler.toml`;
@@ -81,7 +90,7 @@ const cfg = `--config ${n.dir}/wrangler.toml`;
 run("Set up the database (all migrations)", `npx wrangler d1 migrations apply ${n.db} --remote ${cfg}`, { input: "y\n" });
 const password = randomPassword();
 const seed = seedSql({ business, shortName, prefix, adminId: "usr_" + webcrypto.randomUUID().replace(/-/g, "").slice(0, 16),
-  adminEmail: String(args.email), adminName: String(args.name), passwordHash: await hashPassword(password) });
+  adminEmail: String(args.email), adminName: String(args.name), passwordHash: await hashPassword(password), demo });
 const seedFile = `${n.dir}/.seed.tmp.sql`;
 if (!dry) writeFileSync(seedFile, seed);
 try { run("Add the starter settings and the first admin", `npx wrangler d1 execute ${n.db} --remote ${cfg} --file=${seedFile}`, { input: "y\n" }); }
@@ -93,6 +102,16 @@ const secret = Buffer.from(webcrypto.getRandomValues(new Uint8Array(48))).toStri
 run("Give it its own SESSION_SECRET", `npx wrangler secret put SESSION_SECRET ${cfg}`, { input: secret + "\n", quiet: true });
 
 const url = (dep.out.match(/https:\/\/[^\s]+\.workers\.dev/) || [`https://${n.worker}.<your-subdomain>.workers.dev`])[0];
+
+// 7. (demo only) the made-up data, dated to today, with links pointing at the demo's address
+if (demo) {
+  const { restoreStatements, loadSeed } = await import("../src/demo/seed.js");
+  const origin = String(args.origin || (dry ? "https://demo.example" : url)).replace(/\/+$/, "");
+  const file = `${n.dir}/.demo-data.tmp.sql`;
+  if (!dry) writeFileSync(file, ["PRAGMA defer_foreign_keys = ON;", ...restoreStatements(await loadSeed(), { origin }).map((x) => x + ";")].join("\n") + "\n");
+  try { run("Load the made-up demo data", `npx wrangler d1 execute ${n.db} --remote ${cfg} --file=${file}`, { input: "y\n" }); }
+  finally { if (!dry && existsSync(file)) unlinkSync(file); }
+}
 console.log(`
 ✓ ${dry ? "Dry run finished – nothing was changed." : "Done."}
 
@@ -100,8 +119,11 @@ console.log(`
   Sign in:   ${String(args.email).toLowerCase()}
   Password:  ${dry ? "(made on the real run)" : password}
 
-  Give the owner these by phone or in person (not in the same email). After signing in they'll be asked to set up
+${demo ? `  This is the DEMO copy: made-up data, pretend HighLevel/Xero/Stripe, every text and email goes to its Demo outbox.
+  Sign in, then add a login for each person in Settings › Users. "Start the demo again" is at the bottom of the Demo outbox.
+  To use your own address (e.g. demo.yourdomain.com): Cloudflare › Workers & Pages › ${n.worker} › Settings › Domains & Routes › Add › Custom domain.
+` : `  Give the owner these by phone or in person (not in the same email). After signing in they'll be asked to set up
   two-step sign-in, and Home shows "Setup steps left" – the checklist walks them through the rest.
   Their HighLevel sub-account (from your snapshot) is connected in Settings › Business › Integrations.
-  Keep ${n.dir}/wrangler.toml – it's how you update this copy later (see the top of this script).
+`}  Keep ${n.dir}/wrangler.toml – it's how you update this copy later (see the top of this script).
 `);

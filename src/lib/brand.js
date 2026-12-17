@@ -95,7 +95,9 @@ export function brandText(path, text, b = currentBrand()) {
       .replaceAll("rgba(21,148,71,", `rgba(${r},${g},${bl},`).replaceAll("#159447", b.colour).replaceAll("#0d7334", darker(b.colour));
   } else {
     // Names are checked on save (no quotes, backslashes or angle brackets), so they're safe inside script strings and HTML.
-    out = out.replaceAll("Booma Pest Control", b.name).replaceAll("Booma Operations", b.appName).replace(/\bBooma\b/g, b.shortName)
+    // Update 124: placeholders first, so a new name that itself contains "Booma" isn't changed twice.
+    out = out.replaceAll("Booma Pest Control", "\u0001N\u0001").replaceAll("Booma Operations", "\u0001A\u0001").replace(/\bBooma\b/g, b.shortName)
+      .replaceAll("\u0001N\u0001", b.name).replaceAll("\u0001A\u0001", b.appName)
       .replaceAll("#159447", b.colour).replaceAll("#0d7334", darker(b.colour));
   }
   if (key) { if (fileCache.size > 20) fileCache.clear(); fileCache.set(key, out); }

@@ -1560,3 +1560,9 @@ a.ibx-row:hover { background: var(--green-soft); }
 .ibx-lead li > .settings-item { align-items: center; }
 .ibx-lead .settings-item a { display: inline; padding: 0; min-height: 0; background: none; color: var(--green-dark, #15803d); font-weight: 600; }
 #presetSaveCard { margin-bottom: 96px; }
+
+/* Update 124: the demo copy */
+.demo-bar { position: sticky; top: 0; z-index: 31; display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 14px; background: #fff1c2; color: #5c4200; border-bottom: 2px solid #e8b400; font-size: 14px; }
+html[data-theme="dark"] .demo-bar { background: #3a2f0b; color: #ffe08a; border-bottom-color: #8a6d00; }
+.demo-list .demo-msg { padding: 12px 0; border-bottom: 1px solid var(--border, #e5e7eb); }
+.demo-body { white-space: pre-wrap; margin-top: 6px; font-size: 14px; color: var(--text); background: var(--chip, #f6f7f9); border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; }

@@ -75,6 +75,7 @@ import { loadBrand, registerBrandRoutes, brandText, manifestJson, brandIcon, bra
 import { getTemplate } from "./forms/engine.js";
 import { requestContext } from "./lib/requestContext.js";
 import { handleLegacyApi } from "./routes/legacy.js";
+import { isDemo, demoEnv, useDemoFetch, registerDemoRoutes, registerPublicDemoRoutes } from "./demo/index.js"; // update 124
 
 const publicRouter = new Router();
 registerPublicFormRoutes(publicRouter);
@@ -87,11 +88,13 @@ registerPublicCheckRoutes(publicRouter);   // update 104: /sa/<secret> – subco
 registerPublicPaymentRoutes(publicRouter);
 registerPublicSquareRoutes(publicRouter);
 registerPublicJobSheetRoutes(publicRouter);
+registerPublicDemoRoutes(publicRouter);   // update 124: pretend payment / invoice pages (demo copy only)
 registerPublicCalendarRoutes(publicRouter);   // update 61: /cal/<token>.ics for phone calendars
 publicRouter.get("/sm/:token/:name", ({ request, env }) => socialMediaPublic(request, env)); // update 80: signed post files for HighLevel
 
 const appRouter = new Router();
 registerFormRoutes(appRouter);
+registerDemoRoutes(appRouter); // update 124
 registerInvoiceRoutes(appRouter);
 registerScheduleRoutes(appRouter);
 registerHomeRoutes(appRouter);
@@ -181,6 +184,7 @@ export default {
   async scheduled(event, env, ctx) {
     await loadBrand(env); // update 65: business name, prefix and colours for everything sent from this run
     env = await withIntegrations(env); // update 68: keys saved in Settings › Integrations
+    if (isDemo(env)) { env = demoEnv(env); useDemoFetch(env); } // update 124
     // Update 122: the Inbox agent has its own 5-minute schedule ("*/5 * * * *"); that run does nothing else.
     if (event?.cron === "*/5 * * * *") {
       ctx.waitUntil(inboxCron(env, new Date(event?.scheduledTime || Date.now())).then((r) => r.ran && (r.newEmails || r.mailboxes.some((m) => m.error)) && console.log("Inbox", JSON.stringify(r))).catch((err) => console.error("Inbox failed", err)));
@@ -227,6 +231,8 @@ export default {
       const brand = await loadBrand(env); // update 65: this business's name, colours, logo and number prefix
       // Update 68: keys saved in Settings › Integrations are laid over the Cloudflare ones (the screen still sees which is which).
       { const base = env; env = Object.create(await withIntegrations(env), { __baseEnv: { value: base } }); }
+      // Update 124: the demo copy – pretend HighLevel/Xero/Stripe, nothing sent anywhere.
+      if (isDemo(env)) { env = demoEnv(env); useDemoFetch(env); }
 
       // ----- Public -----
       if (url.pathname === "/login") {

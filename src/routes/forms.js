@@ -475,7 +475,7 @@ export function registerFormRoutes(router) {
     await env.DB.prepare("UPDATE users SET theme = ? WHERE id = ?").bind(theme, themeOwner(user)).run();
     return json({ success: true, theme });
   });
-  router.get("/api/me", async ({ env, user }) => json({ success: true, user, theme: (await env.DB.prepare("SELECT theme FROM users WHERE id = ?").bind(themeOwner(user)).first().catch(() => null))?.theme || "light", setup: currentBrand().setup, sopsToSign: user.realUser ? 0 : await sopsToSignCount(env, user).catch(() => 0), hrToDo: await hrToDoCount(env, user).catch(() => 0) }));
+  router.get("/api/me", async ({ env, user }) => json({ success: true, user, theme: (await env.DB.prepare("SELECT theme FROM users WHERE id = ?").bind(themeOwner(user)).first().catch(() => null))?.theme || "light", setup: currentBrand().setup, sopsToSign: user.realUser ? 0 : await sopsToSignCount(env, user).catch(() => 0), hrToDo: await hrToDoCount(env, user).catch(() => 0), demo: String(env.DEMO_MODE || "") === "1" }));
   // Update 70: who an admin can view the app as (everyone else who is active).
   router.get("/api/view-as/users", async ({ env, user }) => {
     const real = user.realUser || user;

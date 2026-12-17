@@ -20,6 +20,11 @@ if (process.env.BOOMA_GENERIC) { // update 69: run as a brand-new business's cop
   for (const k of Object.keys(env)) if (k.startsWith("BUSINESS_")) delete env[k];
   env.DB.raw.exec(L.seedSql({ business: "Coastal Termite Co", shortName: "Coastal", prefix: "CTC", adminId: "usr_mj", adminEmail: "michael@boomapests.com.au", adminName: "Sam Owner", passwordHash: await hashPassword("correct-horse-battery") }));
 }
+if (process.env.BOOMA_DEMO) { // update 124: run as the demo copy (pretend services + the made-up data)
+  env.DEMO_MODE = "1";
+  const { restoreStatements, loadSeed } = await import(new URL("../src/demo/seed.js", import.meta.url).pathname);
+  await env.DB.batch(["PRAGMA defer_foreign_keys = ON", ...restoreStatements(await loadSeed(), { origin: "http://localhost:8787" })].map((q) => env.DB.prepare(q)));
+}
 env.DB.raw.prepare("INSERT INTO square_connection (id, merchant_id, access_token, refresh_token, expires_at, scopes) VALUES (1,'MLBOOMA','EAAA-1','r-sq','2999-01-01T00:00:00Z','PAYMENTS_READ')").run();
 const fakeImap = await import("./fake-imap.mjs"); // update 122: a pretend VentraIP mail server
 await fakeImap.start(1993); globalThis.__fakeImapPort = 1993; await fakeImap.startSmtp(2526); globalThis.__fakeSmtpPort = 2526; // update 123
