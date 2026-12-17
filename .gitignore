@@ -4,5 +4,4 @@ node_modules
 .dev.vars.*
 .env
 *.zip
-# wrangler.toml holds the live settings (no secrets); it is added once Michael's real copy is in.
 tests/out/

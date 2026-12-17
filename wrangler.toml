@@ -1,0 +1,51 @@
+name = "operations-interface-dev"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Keep variables already set in the Cloudflare dashboard (e.g. GHL_LOCATION_ID) on deploy.
+keep_vars = true
+
+# Static files (the existing dashboard UI and the new forms app).
+# run_worker_first makes every request pass the login check before a file is served.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+# Database: jobs, forms, products, users. Create with:
+#   npx wrangler d1 create booma-ops
+# then paste the database_id it prints below.
+[[d1_databases]]
+binding = "DB"
+database_name = "booma-ops"
+database_id = "55c2c703-3dba-4a4b-b7fe-38b175bcc3bd"
+migrations_dir = "migrations"
+
+# File storage: photos, signatures, generated PDFs. Create with:
+#   npx wrangler r2 bucket create booma-ops-files
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "booma-ops-files"
+
+# PDF generation (Cloudflare Browser Rendering). Free plan includes 10 browser-minutes/day.
+[browser]
+binding = "BROWSER"
+
+# Public business details printed on reports. Secrets (API tokens, session secret)
+# are NOT kept here; set them with `npx wrangler secret put NAME`.
+[vars]
+BUSINESS_NAME = "Booma Pest Control"
+PUBLIC_BASE_URL = "https://app.boomapests.com"
+BUSINESS_ABN = "98 288 297 436"
+BUSINESS_ADDRESS = "75 Finnie Rd, Deagon, Qld, 4017"
+BUSINESS_EMAIL = "admin@boomapests.com.au"
+BUSINESS_WEBSITE = "www.boomapests.com.au"
+BUSINESS_PHONE = "1300 004 017"
+[triggers]
+crons = ["0 * * * *", "*/5 * * * *"]
+[ai]
+binding = "AI"
+
+[media]
+binding = "MEDIA"
