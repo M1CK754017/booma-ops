@@ -9,6 +9,7 @@
  * Update 120: Finance counts Booma Pest Control only (src/lib/financebpc.js) – still GET-only; it also writes its division choice and a 15-minute cache.
  */
 
+import { inboxCounts } from "../lib/inbox.js";
 import { HttpError, json, brisbaneToday } from "../lib/http.js";
 import { requireRole } from "../lib/auth.js";
 import { homeData } from "./home.js";
@@ -83,7 +84,8 @@ async function waitingCounts(env) {
     n(`SELECT COUNT(*) AS n FROM sops s WHERE s.archived_at IS NULL AND s.draft_updated_at IS NOT NULL
          AND s.draft_updated_at > COALESCE((SELECT MAX(published_at) FROM sop_versions v WHERE v.sop_id = s.id), '')`)
   ]);
-  return { marketing: photos, video: videos, operations: sopDrafts };
+  const inbox = await inboxCounts(env).catch(() => ({ leads: 0, waiting: 0 })); // update 122
+  return { marketing: photos, video: videos, operations: sopDrafts, support: inbox.waiting, lead: inbox.leads };
 }
 
 const monthStart = (iso) => iso.slice(0, 8) + "01";

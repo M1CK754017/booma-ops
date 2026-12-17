@@ -6,6 +6,8 @@
  *              then static files in /public (dashboard UI at /, forms app at /forms/)
  */
 
+import { registerInboxRoutes } from "./routes/inbox.js";
+import { inboxCron } from "./lib/inbox.js";
 import { Router, HttpError, json, html } from "./lib/http.js";
 import { getSessionUser, handleLogin, handleLogout, loginPageHtml, twoFactorPage, handleTwoFactor } from "./lib/auth.js";
 import { registerFormRoutes, registerPublicFormRoutes } from "./routes/forms.js";
@@ -147,6 +149,7 @@ registerReportSendRoutes(appRouter);       // update 119: "No need to send" repo
 registerActivityRoutes(appRouter);         // update 108: activity timeline on the home page
 registerComposeRoutes(appRouter);          // update 109: message previews and pictures in emails
 registerCompanyBillingRoutes(appRouter);   // update 110: company work, several jobs on one invoice, No invoice needed
+registerInboxRoutes(appRouter);             // update 122: Inbox agent (watch only)
 registerCustomerReportRoutes(appRouter);    // update 116: Customers › Report
 registerReviewRoutes(appRouter);            // update 115: who left a review (HighLevel webhook, Home, buttons)
 registerPublicReviewRoutes(publicRouter);   // update 115: /hooks/review/<key>
@@ -178,6 +181,11 @@ export default {
   async scheduled(event, env, ctx) {
     await loadBrand(env); // update 65: business name, prefix and colours for everything sent from this run
     env = await withIntegrations(env); // update 68: keys saved in Settings › Integrations
+    // Update 122: the Inbox agent has its own 5-minute schedule ("*/5 * * * *"); that run does nothing else.
+    if (event?.cron === "*/5 * * * *") {
+      ctx.waitUntil(inboxCron(env, new Date(event?.scheduledTime || Date.now())).then((r) => r.ran && (r.newEmails || r.mailboxes.some((m) => m.error)) && console.log("Inbox", JSON.stringify(r))).catch((err) => console.error("Inbox failed", err)));
+      return;
+    }
     // Update 79: 2am Brisbane – copy the database to R2 (before anything that needs the app's address).
     if (await backupDue(env, new Date(event?.scheduledTime || Date.now()))) ctx.waitUntil(runBackup(env, { now: new Date(event?.scheduledTime || Date.now()) }).then((r) => console.log("Backup", JSON.stringify(r))).catch((err) => console.error("Backup failed", err)));
     // Update 81: Monday 5am Brisbane – weekly trend, competitor and search research for social posts.

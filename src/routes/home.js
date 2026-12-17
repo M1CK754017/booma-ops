@@ -18,6 +18,7 @@ import { companyWorkCount } from "./companybilling.js";
 import { unreviewedChanges } from "./invoicechanges.js";
 import { unmatchedReviewCount } from "./reviews.js"; // update 115
 import { getTemplate } from "../forms/engine.js";
+import { inboxCounts } from "../lib/inbox.js"; // update 122
 
 const money = (n) => Math.round(Number(n || 0) * 100) / 100;
 const text = (v) => (typeof v === "string" ? v.trim() : "");
@@ -67,6 +68,7 @@ export async function homeData(env, user) {
   const companyWork = ["admin", "office"].includes(user.role) ? await companyWorkCount(env).catch(() => 0) : 0; // update 110
   const invoiceChanges = ["admin", "office"].includes(user.role) ? await unreviewedChanges(env).catch(() => 0) : 0; // update 113
   const reviewsToMatch = ["admin", "office"].includes(user.role) ? await unmatchedReviewCount(env).catch(() => 0) : 0; // update 115
+  const inbox = user.role === "admin" ? await inboxCounts(env).catch(() => ({ leads: 0, waiting: 0 })) : { leads: 0, waiting: 0 }; // update 122
   const jobsNoReport = await noReportCount(env).catch(() => 0);
   const paymentsNotInXero = (await one("SELECT COUNT(*) AS n FROM payments WHERE xero_status != 'recorded'").catch(() => ({ n: 0 })))?.n || 0;
   // Update 48: To do (open tasks) and recurring visits coming up in the next 14 days that aren't booked yet.
@@ -99,7 +101,8 @@ export async function homeData(env, user) {
     attention: {
       unsentReports: unsent.n, uninvoicedReports: uninvoiced.n, draftReports: draftReports.n,
       draftInvoices: draftInvoices.n, draftInvoicesTotal: money(draftInvoices.total), overdueInvoices: overdue.n, overdueTotal: money(overdue.total), invoicesNotViewed: notViewed?.n || 0, invoicesUndelivered: undelivered?.n || 0,
-      quotesToBook: quoteRow.to_book, depositsToInvoice: quoteRow.deposit_missing, reportsNeedingQuote: needsQuote.n, jobsNotInvoiced, jobsNoReport, paymentsNotInXero, openTasks, visitsToBook, companyWork, invoiceChanges, reviewsToMatch
+      quotesToBook: quoteRow.to_book, depositsToInvoice: quoteRow.deposit_missing, reportsNeedingQuote: needsQuote.n, jobsNotInvoiced, jobsNoReport, paymentsNotInXero, openTasks, visitsToBook, companyWork, invoiceChanges, reviewsToMatch,
+      emailLeads: inbox.leads, emailsWaiting: inbox.waiting
     },
     quotes: { drafts: quoteRow.drafts, open: quoteRow.open, openValue: money(openValue), sentThisMonth: quoteRow.sent_month, acceptedThisMonth: quoteRow.accepted_month,
       declinedThisMonth: quoteRow.declined_month, acceptedValue: money(quoteRow.accepted_value) },

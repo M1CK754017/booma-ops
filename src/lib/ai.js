@@ -163,8 +163,10 @@ export async function askImage(env, bytes, question, { mime = "image/jpeg", purp
 }
 
 /** Ask the text model for JSON. Returns the parsed object, or null if it didn't give valid JSON. */
-export async function askJson(env, system, user, { purpose = "captions", maxTokens = 1800 } = {}) {
+export async function askJson(env, system, user, { purpose = "captions", maxTokens = 1800, cloudflareOnly = false } = {}) {
   const s = await aiSettings(env);
+  // Update 122: private text (e.g. customers' emails) stays on Cloudflare's own models, whatever "AI for writing" is set to.
+  if (cloudflareOnly && isThirdParty(s.textModel)) s.textModel = AI_DEFAULTS.textModel;
   const messages = [{ role: "system", content: system }, { role: "user", content: user }];
   // Cloudflare's own Llama/Mistral models take max_tokens; the newer OpenAI-style ones take max_completion_tokens.
   // Update 98: models through AI Gateway take max_tokens too. Some newer OpenAI models refuse a temperature – then ask without one.

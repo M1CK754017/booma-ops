@@ -1543,3 +1543,13 @@ ul.ag-lines a { padding: 8px 2px; }
   .stat-row.three { grid-template-columns: 1fr 1fr; }
 }
 @media print { .back-bar { display: none !important; } } /* update 121 */
+
+/* Update 122: Inbox */
+.ibx-list li { border-bottom: 1px solid var(--border); }
+.ibx-list li:last-child { border-bottom: 0; }
+a.ibx-row { display: block; padding: 10px 4px; color: inherit; text-decoration: none; }
+a.ibx-row:hover { background: var(--green-soft); }
+.ibx-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ibx-subj { margin: 3px 0 2px; font-weight: 600; }
+.ibx-body { white-space: normal; line-height: 1.5; max-height: 60vh; overflow: auto; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg, transparent); overflow-wrap: anywhere; }
+.ibx-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }

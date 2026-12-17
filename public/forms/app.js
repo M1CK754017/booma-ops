@@ -5446,7 +5446,7 @@
     if (isManager()) items.push(["services-due", "Nurture", "nurture", false]);
     items.push(["todo", "To do", "check", false]);
     // update 87: admin screens in the side bar (computer/tablet only – the phone tab bar is unchanged)
-    if (ME.role === "admin") items.push(["social", "Socials", "camera", false], ["hr", "HR", "hr", false], ["ai-team", "AI team", "sparkle", false]); // update 117: AI team
+    if (ME.role === "admin") items.push(["social", "Socials", "camera", false], ["hr", "HR", "hr", false], ["inbox", "Inbox", "mail", false], ["ai-team", "AI team", "sparkle", false]); // update 117: AI team; update 122: Inbox
     if (isManager()) items.push(["team", "Team today", "team", false]);
     items.push(["tools", "Tools", "tools", true]); // update 66
     if (isManager()) items.push(["settings", "Settings", "settings", false]);
@@ -5552,6 +5552,7 @@
         tile("#/incidents", "alert", "Incidents", { key: "incidents" }), // update 101
         tile("#/register", "register", "Chemical use register"),
         admin ? tile("#/social", "camera", "Socials", { key: "social" }) : "",
+        admin ? tile("#/inbox", "mail", "Inbox") : "", // update 122
         admin ? tile("#/ai-team", "sparkle", "AI team") : "", // update 117
         tile("#/tools", "tools", "Tools")
       ]) +
@@ -5666,6 +5667,8 @@
     const a = h.attention;
     return [
       [h.setupLeft || 0, (h.setupLeft === 1 ? "Setup step" : "Setup steps") + " left before you start", "#/setup", "Finish", "warn"], // update 69
+      [a.emailLeads || 0, (a.emailLeads === 1 ? "New lead" : "New leads") + " by email not answered", "#/inbox/leads", "Reply", "danger"], // update 122
+      [a.emailsWaiting || 0, (a.emailsWaiting === 1 ? "Email" : "Emails") + " waiting more than a day for a reply", "#/inbox/waiting", "Open", "warn"], // update 122
       [ME.sopsToSign || 0, (ME.sopsToSign === 1 ? "SOP" : "SOPs") + " for you to read and sign", "#/sops", "Sign", "warn"], // update 78
       [ME.realUser ? 0 : (ME.hrToDo || 0), (ME.hrToDo === 1 ? "HR item" : "HR items") + " for you to read and sign", "#/hr/me", "Open", "warn"], // update 82/83
       [h.leaveToApprove || 0, (h.leaveToApprove === 1 ? "Leave request" : "Leave requests") + " to approve", "#/leave", "Open", "warn"], // update 83
@@ -12184,10 +12187,18 @@
       can: ["Read sales invoices, bills, credit notes and spend/receive money from Xero (read-only)", "Count only Booma Pest Control (by your Xero tracking category)", "Show income for the financial year and an estimate of GST owing", "Read Booma's own invoices and work not yet billed", "Flag costs that jumped, overdue bills and regular payments"],
       cant: ["Pay bills or move money", "Lodge a BAS or tell you what to lodge (it's an estimate for your BAS agent to confirm)", "Post or approve pay runs", "Create, change or reconcile anything in Xero", "Change account codes (account 201 stays as it is)"],
       will: ["Draft reminders for overdue customer invoices, for you to approve", "A weekly money summary for Barry"] },
-    support: { name: "Customer Support", job: "Service & replies", color: "#7C3AED", status: "planned", reports: "barry",
-      will: ["Draft replies to customer messages and reviews, for you to approve", "Spot customers waiting too long for an answer"], needs: ["Which channels it may read (SMS, email, reviews)", "Approve the build"] },
-    lead: { name: "Lead Agent", job: "New enquiries", color: "#7C3AED", status: "planned", reports: "support",
-      will: ["Rank new enquiries by how ready they are to book", "Draft a first reply with real times, for you to approve"], needs: ["Your rules for a good lead", "Approve the build"] },
+    support: { name: "Customer Support", job: "Inbox & replies", line: "Watches your mailboxes so nothing slips through", color: "#7C3AED", status: "partly", reports: "barry",
+      live: [["#/inbox/waiting", "Emails waiting for a reply"], ["#/inbox", "Inbox – what needs you"], ["#/inbox/settings", "Inbox settings"]],
+      waitKey: "support", waitText: "Emails waiting more than a day for a reply",
+      can: ["Check your business mailboxes every 5 minutes (only new mail is read)", "Sort each email: lead, customer, company work, bill, marketing, notice, spam", "Spot emails waiting too long for an answer, and see replies sent from Outlook"],
+      cant: ["Send, move, delete or mark any email as read (watch only for now)", "Send anything to customers", "Use an AI outside your Cloudflare account"],
+      will: ["File marketing and notices into folders, with undo (next update)", "Draft replies in your voice into Outlook's Drafts (after that)"] },
+    lead: { name: "Lead Agent", job: "New enquiries", color: "#7C3AED", status: "partly", reports: "support",
+      live: [["#/inbox/leads", "Leads from email"], ["#/lead-sources", "Lead sources report"]],
+      waitKey: "lead", waitText: "New leads by email not answered",
+      can: ["Text you when a new lead emails (held overnight 9pm–6am)", "Add the lead to HighLevel and make a To do task", "Pull out their name, phone, suburb and what they need"],
+      cant: ["Reply to the lead for you", "Book a job on its own"],
+      will: ["Draft a first reply with real times, for you to approve"] },
     operations: { name: "Operations", job: "Jobs, runs & SOPs", color: "#C2410C", status: "partly", reports: "barry",
       live: [["#/jobs/no-report", "Jobs with no report"], ["#/best-order", "Best order for a run"], ["#/sops", "SOPs & policies"], ["#/team", "Team today"]],
       waitKey: "operations", waitText: "SOP or policy drafts not yet published",
@@ -12213,6 +12224,156 @@
   const agentCard = (k, paused, big) => '<a class="ag-card' + (big ? " big" : "") + '" href="#/ai-team/' + k + '" style="--ag:' + AGENTS[k].color + '">' + agentPic(k, big ? 72 : 52) +
     '<span class="ag-txt"><strong>' + esc(AGENTS[k].name) + '</strong><span class="ag-job">' + esc(AGENTS[k].job) + "</span>" + agentPill(k, paused[k]) + "</span></a>";
 
+  // ---- Update 122: Inbox (Customer Support / Lead Agent) – watch only ----
+  const IBX_PILL = { lead: "danger", customer: "info", company: "info", bills: "warn", marketing: "grey", notice: "grey", spam: "grey", internal: "grey", other: "warn" };
+  const ibxAgo = (iso) => {
+    const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (!(m >= 0)) return "";
+    if (m < 60) return m <= 1 ? "just now" : m + " min ago";
+    if (m < 24 * 60) return Math.round(m / 60) + " h ago";
+    return new Date(iso).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short" });
+  };
+  const ibxWaited = (iso) => { const h = (Date.now() - Date.parse(iso)) / 3600e3; return h < 1 ? "under an hour" : h < 48 ? Math.round(h) + " hours" : Math.round(h / 24) + " days"; };
+
+  async function showInbox(view, params) {
+    S.sub = null; setStatus("");
+    await me();
+    if (ME.role !== "admin") { app.innerHTML = '<div class="alert">Only the owner can see the inbox.</div>'; return; }
+    const views = [["needs", "Needs you"], ["leads", "Leads"], ["waiting", "Waiting for a reply"], ["filed", "Sorted away"], ["all", "Everything"]];
+    if (!views.some((v) => v[0] === view)) view = "needs";
+    let F = { cat: params.get("cat") || "", mailbox: params.get("mailbox") || "", q: params.get("q") || "" };
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    const mySeq = routeSeq;
+    let d;
+    try { d = await api("/api/inbox?view=" + view + "&cat=" + encodeURIComponent(F.cat) + "&mailbox=" + encodeURIComponent(F.mailbox) + "&q=" + encodeURIComponent(F.q)); }
+    catch (e) { if (mySeq === routeSeq) app.innerHTML = '<div class="alert warn">' + esc(e.message) + "</div>"; return; }
+    if (mySeq !== routeSeq) return;
+    const ready = d.mailboxes.some((m) => m.hasPassword && m.on);
+    const tabs = '<div class="hr-tabs">' + views.map((v) => '<a class="chip small' + (v[0] === view ? " on" : "") + '" href="#/inbox/' + v[0] + '">' + esc(v[1]) +
+      (v[0] === "leads" && d.counts.leads ? ' <span class="pill danger">' + d.counts.leads + "</span>" : v[0] === "waiting" && d.counts.waiting ? ' <span class="pill warn">' + d.counts.waiting + "</span>" : "") + "</a>").join("") + "</div>";
+    const boxLine = (m) => {
+      const st = !m.hasPassword ? ['<span class="pill grey">No password</span>', ""] : m.last_error ? ['<span class="pill danger">Problem</span>', esc(m.last_error)]
+        : m.last_ok_at ? ['<span class="pill ok">OK</span>', "checked " + ibxAgo(m.last_ok_at)] : ['<span class="pill grey">Not checked yet</span>', ""];
+      return '<li class="settings-item"><span><strong>' + esc(m.address) + "</strong> " + st[0] + (m.on ? "" : ' <span class="pill grey">Off</span>') + '</span><span class="muted small">' + st[1] + "</span></li>";
+    };
+    const status = '<div class="card"><div class="btn-row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Mailboxes</h2><div class="btn-row">' +
+      (ready ? '<button type="button" class="btn small" id="ibxNow">Check now</button>' : "") + '<a class="btn small" href="#/inbox/settings">Settings</a></div></div>' +
+      (!d.settings.on ? '<div class="alert warn" style="margin-top:10px">The Inbox agent is off. ' + (ready ? "Turn it on in Settings to check every 5 minutes." : "Add your mailboxes and their passwords in Settings, then turn it on.") + "</div>" : "") +
+      '<ul class="list plain">' + (d.mailboxes.length ? d.mailboxes.map(boxLine).join("") : '<li class="muted small">No mailboxes yet.</li>') + "</ul>" +
+      '<p class="hint">Today: ' + (d.usage.checks || 0) + " checks · " + (d.usage.fetched || 0) + " emails read · " + (d.usage.ai || 0) + " sorted by AI (limit " + d.settings.aiDailyCap + "). Watch only: nothing in your mailboxes is moved, changed or sent.</p></div>";
+    const week = Object.entries(d.categories).map(([k, label]) => { const w = d.week[k]; return w && w.n ? '<a class="chip' + (F.cat === k ? " on" : "") + '" href="#/inbox/' + view + "?cat=" + (F.cat === k ? "" : k) + '">' + esc(label) + " " + w.n + "</a>" : ""; }).join("");
+    const row = (m) => {
+      const who = m.category === "lead" ? (m.lead_name || m.from_name || m.from_email) : (m.from_name || m.from_email);
+      const extra = m.category === "lead" ? [m.lead_phone, m.lead_service, m.lead_suburb].filter(Boolean).join(" · ") : "";
+      const st = m.status === "replied" ? '<span class="pill ok">Replied</span>' : m.status === "done" ? '<span class="pill ok">Done</span>' : m.status === "open" ? (view === "waiting" || Date.now() - Date.parse(m.received_at) > d.settings.waitHours * 3600e3 ? '<span class="pill warn">Waiting ' + ibxWaited(m.received_at) + "</span>" : "") : "";
+      return '<li><a href="#/inbox/m/' + m.id + '" class="ibx-row"><div class="ibx-top"><span class="pill ' + (IBX_PILL[m.category] || "") + '">' + esc(d.categories[m.category] || m.category) + "</span>" + (m.urgent ? ' <span class="pill danger">Urgent</span>' : "") +
+        " <strong>" + esc(who) + "</strong> " + st + '<span class="muted small" style="margin-left:auto">' + esc(ibxAgo(m.received_at)) + "</span></div>" +
+        '<div class="ibx-subj">' + esc(m.subject || "(no subject)") + "</div>" + (m.summary || extra ? '<div class="muted small">' + esc([extra, m.summary].filter(Boolean).join(" — ")) + "</div>" : "") +
+        '<div class="muted small">To ' + esc(m.mailboxes.split(",").map((x) => x.split("@")[0] + "@").join(", ")) + (m.alert_state === "failed" ? ' · <span style="color:var(--danger,#b91c1c)">Text to you failed: ' + esc(m.alert_error || "") + "</span>" : m.alert_state === "sent" ? " · texted you" : m.alert_state === "pending" ? " · text waiting (quiet hours)" : "") + "</div></a></li>";
+    };
+    const empty = { needs: "Nothing needs you. New leads and emails waiting for a reply show here.", leads: "No leads by email in the last 60 days.", waiting: "No one has been waiting more than " + d.settings.waitHours + " hours.", filed: "Nothing sorted away yet.", all: "No emails yet." }[view];
+    app.innerHTML = '<h1>Inbox</h1><p class="muted small">Customer Support and the Lead Agent read your business mailboxes and sort what came in. Tap an email to read it, change how it was sorted, or mark it done.</p>' +
+      status + tabs + (week ? '<div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">' + week + "</div>" : "") +
+      '<div class="card">' + (d.rows.length ? '<ul class="list ibx-list">' + d.rows.map(row).join("") + "</ul>" : '<p class="muted">' + esc(empty) + "</p>") + "</div>";
+    const now = document.getElementById("ibxNow");
+    if (now) now.onclick = async () => {
+      now.disabled = true; now.textContent = "Checking…";
+      try { const r = await api("/api/inbox/check-now", { method: "POST", body: {} }); toast(r.newEmails ? r.newEmails + " new email" + (r.newEmails === 1 ? "" : "s") + (r.leads ? ", " + r.leads + " lead" + (r.leads === 1 ? "" : "s") : "") : "Checked – nothing new.", 4000); showInbox(view, params); }
+      catch (e) { now.disabled = false; now.textContent = "Check now"; toast(e.message, 6000); }
+    };
+  }
+
+  async function showInboxMessage(id) {
+    S.sub = null; setStatus("");
+    await me();
+    if (ME.role !== "admin") { app.innerHTML = '<div class="alert">Only the owner can see the inbox.</div>'; return; }
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    const mySeq = routeSeq;
+    let d;
+    try { d = await api("/api/inbox/messages/" + encodeURIComponent(id)); } catch (e) { if (mySeq === routeSeq) app.innerHTML = '<div class="alert warn">' + esc(e.message) + "</div>"; return; }
+    if (mySeq !== routeSeq) return;
+    const m = d.message, cats = d.categories;
+    const when = new Date(m.received_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const howText = { rule: "by a rule", ai: "by AI", manual: "by you", cap: "not sorted – today's AI limit was reached", ai_failed: "not sorted – the AI didn't answer" }[m.how] || m.how;
+    const stText = { open: m.category === "lead" || ["customer", "company", "other"].includes(m.category) ? "Waiting for a reply" : "Open", replied: "Replied" + (m.replied_at ? " " + ibxAgo(m.replied_at) : ""), done: "Marked done", filed: "Nothing to do" }[m.status];
+    const lead = m.category === "lead" ? '<div class="card"><h2>Lead</h2><ul class="list plain">' +
+      [["Name", m.lead_name], ["Phone", m.lead_phone ? '<a href="tel:' + esc(m.lead_phone.replace(/\s/g, "")) + '">' + esc(m.lead_phone) + "</a>" : ""], ["Email", m.lead_email ? '<a href="mailto:' + esc(m.lead_email) + '">' + esc(m.lead_email) + "</a>" : ""],
+        ["Suburb", m.lead_suburb], ["Wants", m.lead_service]].filter((x) => x[1]).map((x) => '<li><div class="settings-item"><span class="muted">' + x[0] + "</span><span>" + (x[0] === "Phone" || x[0] === "Email" ? x[1] : esc(x[1])) + "</span></div></li>").join("") +
+      "</ul>" + (m.customer_id ? '<p><a class="btn small" href="#/customers/' + encodeURIComponent(m.customer_id) + '">Open customer</a> <span class="muted small">Added to HighLevel. Set “How did they find us?” on their page.</span></p>' : '<p class="hint">Not added to HighLevel' + (m.lead_email || m.lead_phone ? " (check Inbox settings › Add new leads to HighLevel)" : " – no email or phone was found in it") + ".</p>") +
+      (m.alert_state === "failed" ? '<div class="alert warn">The text to you didn’t go: ' + esc(m.alert_error || "") + "</div>" : "") + "</div>" : "";
+    app.innerHTML = '<a class="small" href="#/inbox">← Inbox</a><div class="card"><div class="btn-row" style="justify-content:space-between;align-items:flex-start"><div><span class="pill ' + (IBX_PILL[m.category] || "") + '">' + esc(cats[m.category] || m.category) + "</span>" + (m.urgent ? ' <span class="pill danger">Urgent</span>' : "") +
+      '<h1 style="margin:6px 0">' + esc(m.subject || "(no subject)") + '</h1><div><strong>' + esc(m.from_name || m.from_email) + "</strong> " + (m.from_name ? '<span class="muted">&lt;' + esc(m.from_email) + "&gt;</span>" : "") + "</div>" +
+      '<div class="muted small">' + esc(when) + " · to " + esc(m.mailboxes.split(",").join(", ")) + (m.customer_name ? " · customer: " + esc(m.customer_name) : "") + (m.company_name ? " · company: " + esc(m.company_name) : "") + "</div></div></div>" +
+      (m.summary ? '<p style="margin-top:10px"><strong>In short:</strong> ' + esc(m.summary) + "</p>" : "") +
+      '<p class="muted small">Sorted ' + esc(howText) + (m.rule ? " (" + esc(m.rule) + ")" : "") + ". " + esc(stText || "") + ".</p>" +
+      '<div class="btn-row" style="flex-wrap:wrap;gap:8px;align-items:center">' + (m.status === "open" ? '<button type="button" class="btn primary small" id="ibxDone">Mark done</button>' : m.status === "done" || m.status === "replied" ? '<button type="button" class="btn small" id="ibxOpen">Not done yet</button>' : "") +
+      '<label class="small">This is: <select id="ibxCat">' + Object.entries(cats).map(([k, v]) => '<option value="' + k + '"' + (k === m.category ? " selected" : "") + ">" + esc(v) + "</option>").join("") + "</select></label></div></div>" + lead +
+      '<div class="card"><h2>The email</h2><div class="ibx-body">' + esc(m.snippet || "(no text)").replace(/\n/g, "<br>") + "</div>" +
+      (m.attachments ? '<p class="muted small">Attachments: ' + esc(m.attachments) + "</p>" : "") + '<p class="hint">Earlier messages quoted underneath are left out. Reply from Outlook – Booma sees the reply in your Sent folder and takes it off the waiting list.</p></div>';
+    const post = async (body, msg) => { try { await api("/api/inbox/messages/" + encodeURIComponent(id), { method: "POST", body }); toast(msg, 2500); showInboxMessage(id); } catch (e) { toast(e.message, 6000); } };
+    const done = document.getElementById("ibxDone"); if (done) done.onclick = () => post({ status: "done" }, "Marked done.");
+    const op = document.getElementById("ibxOpen"); if (op) op.onclick = () => post({ status: "open" }, "Back on the list.");
+    document.getElementById("ibxCat").onchange = (ev) => post({ category: ev.target.value }, "Changed to " + cats[ev.target.value] + ".");
+  }
+
+  async function showInboxSettings() {
+    S.sub = null; setStatus("");
+    await me();
+    if (ME.role !== "admin") { app.innerHTML = '<div class="alert">Only the owner can change the inbox settings.</div>'; return; }
+    app.innerHTML = '<p class="muted">Loading…</p>';
+    const mySeq = routeSeq;
+    let d;
+    try { d = await api("/api/inbox/settings"); } catch (e) { if (mySeq === routeSeq) app.innerHTML = '<div class="alert warn">' + esc(e.message) + "</div>"; return; }
+    if (mySeq !== routeSeq) return;
+    const s = d.settings;
+    const boxes = s.mailboxes.slice();
+    while (boxes.length < 3) boxes.push({ address: "", on: true, hasPassword: false });
+    const boxRow = (m, i) => '<div class="ibx-box" data-i="' + i + '"><div class="grid2"><label>Email address<input type="email" data-f="address" value="' + esc(m.address) + '" placeholder="name@yourbusiness.com.au" autocomplete="off"></label>' +
+      '<label>Password ' + (m.hasPassword ? '<span class="pill ok">Saved</span>' : "") + '<input type="password" data-f="password" placeholder="' + (m.hasPassword ? "Leave blank to keep the saved one" : "The mailbox password") + '" autocomplete="new-password"></label></div>' +
+      '<div class="btn-row" style="align-items:center;gap:10px"><label class="check"><input type="checkbox" data-f="on"' + (m.on !== false ? " checked" : "") + "> Watch this mailbox</label>" +
+      (m.hasPassword ? '<button type="button" class="btn small" data-test="' + esc(m.address) + '">Test</button>' : "") + '<span class="muted small" data-out></span></div></div>';
+    app.innerHTML = '<a class="small" href="#/inbox">← Inbox</a><h1>Inbox settings</h1>' +
+      '<div class="card"><h2>Mailboxes</h2><p class="muted small">The same address and password you use in Outlook. Passwords are stored encrypted and only used to read the mailbox – they’re never shown again or sent anywhere else. Type them here only, never in a chat.</p>' +
+      '<div id="ibxBoxes">' + boxes.map(boxRow).join("") + '</div><button type="button" class="btn small" id="ibxAdd"' + (boxes.length >= 5 ? " hidden" : "") + ">+ Another mailbox</button>" +
+      '<div class="grid2" style="margin-top:12px"><label>Mail server<input id="ibxServer" value="' + esc(s.server) + '"></label><label>Port (SSL)<input id="ibxPort" type="number" value="' + esc(s.port) + '"></label></div>' +
+      '<p class="hint">VentraIP: server ventraip.email, port 993.</p></div>' +
+      '<div class="card"><h2>Leads</h2><p class="muted small">Text a new lead to:</p>' + (d.admins.map((a) => '<label class="check"><input type="checkbox" data-alert="' + esc(a.id) + '"' + (s.alertUserIds.includes(a.id) || (!s.alertUserIds.length && a === d.admins[0]) ? " checked" : "") + "> " + esc(a.name) +
+        (a.hasPhone ? "" : ' <span class="pill warn">No mobile saved – add it in Settings › Users</span>') + "</label>").join("")) +
+      '<label class="check"><input type="checkbox" id="ibxQuiet"' + (s.quietHours ? " checked" : "") + "> Don’t text between 9pm and 6am (sent at 6am instead)</label>" +
+      '<label class="check"><input type="checkbox" id="ibxContacts"' + (s.createContacts ? " checked" : "") + "> Add new leads to HighLevel (tagged booma-email-lead) and make a To do task</label></div>" +
+      '<div class="card"><h2>Checking</h2><label class="check"><input type="checkbox" id="ibxOn"' + (s.on ? " checked" : "") + "> <strong>Check every 5 minutes</strong></label>" +
+      '<p class="hint">Each check only asks each mailbox whether anything new arrived. New emails are read once; most are sorted by simple rules, the rest by Cloudflare’s AI inside your account.</p>' +
+      '<div class="grid2"><label>Waiting for a reply after (hours)<input id="ibxWait" type="number" min="1" max="240" value="' + esc(s.waitHours) + '"></label>' +
+      '<label>Most emails the AI may sort in a day<input id="ibxCap" type="number" min="0" max="2000" value="' + esc(s.aiDailyCap) + '"></label></div>' +
+      '<p class="hint">Needs <code>"*/5 * * * *"</code> in wrangler.toml’s crons (see the update notes). Pause it any time from AI team › Customer Support.</p></div>' +
+      '<div class="btn-row"><button type="button" class="btn primary" id="ibxSave">Save</button></div>';
+    document.getElementById("ibxAdd").onclick = () => {
+      const wrap = document.getElementById("ibxBoxes"), n = wrap.querySelectorAll(".ibx-box").length;
+      if (n >= 5) return;
+      wrap.insertAdjacentHTML("beforeend", boxRow({ address: "", on: true, hasPassword: false }, n));
+      if (n + 1 >= 5) document.getElementById("ibxAdd").hidden = true;
+    };
+    const collect = () => ({
+      mailboxes: [...document.querySelectorAll(".ibx-box")].map((b) => ({ address: b.querySelector('[data-f="address"]').value.trim(), password: b.querySelector('[data-f="password"]').value, on: b.querySelector('[data-f="on"]').checked })).filter((m) => m.address),
+      server: document.getElementById("ibxServer").value.trim(), port: Number(document.getElementById("ibxPort").value),
+      alertUserIds: [...document.querySelectorAll("[data-alert]")].filter((x) => x.checked).map((x) => x.dataset.alert),
+      quietHours: document.getElementById("ibxQuiet").checked, createContacts: document.getElementById("ibxContacts").checked,
+      on: document.getElementById("ibxOn").checked, waitHours: Number(document.getElementById("ibxWait").value), aiDailyCap: Number(document.getElementById("ibxCap").value)
+    });
+    document.getElementById("ibxSave").onclick = async (ev) => {
+      const b = ev.target; b.disabled = true;
+      try { await api("/api/inbox/settings", { method: "PUT", body: collect() }); toast("Saved.", 2500); showInboxSettings(); }
+      catch (e) { b.disabled = false; toast(e.message, 6000); }
+    };
+    app.querySelectorAll("[data-test]").forEach((btn) => btn.onclick = async () => {
+      const out = btn.parentElement.querySelector("[data-out]");
+      btn.disabled = true; out.textContent = "Connecting…";
+      try { const r = await api("/api/inbox/test", { method: "POST", body: { address: btn.dataset.test } }); out.textContent = "Connected ✓ " + r.messages + " emails in the inbox" + (r.sentFolder ? " · Sent folder: " + r.sentFolder : " · no Sent folder found"); }
+      catch (e) { out.textContent = e.message; }
+      btn.disabled = false;
+    });
+  }
+
   async function showAiTeam() {
     S.sub = null; setStatus("");
     await me();
@@ -12230,8 +12391,8 @@
       '<div class="ag-row">' + ["finance", "support", "operations", "marketing"].map(col).join("") + "</div></div>" +
       '<div class="ag-two"><div class="card"><h2>Waiting for you</h2><ul class="list attention">' +
       waitRow("marketing", w.marketing || 0, "photos waiting for a post") + waitRow("video", w.video || 0, "videos waiting for clips") +
-      waitRow("operations", w.operations || 0, "SOP drafts not published") + "</ul>" +
-      '<p class="hint">Customer Support and Lead Agent will add lines here once they’re built.</p></div>' +
+      waitRow("operations", w.operations || 0, "SOP drafts not published") +
+      waitRow("lead", w.lead || 0, "new leads by email not answered") + waitRow("support", w.support || 0, "emails waiting more than a day") + "</ul></div>" +
       '<div class="card"><h2>Rules every agent follows</h2><ul class="ag-rules"><li>Drafts first. You approve anything that goes out.</li><li>Read-only access to only what its job needs.</li>' +
       "<li>Never pays, posts pay runs or moves money.</li><li>Reports up the chart to Barry, then to you.</li><li>You can pause any agent at any time.</li></ul></div></div>";
   }
@@ -12262,10 +12423,10 @@
         (rows.length ? '<ul class="list attention">' + rows.map((r) => '<li><a href="' + r[2] + '"><span class="count ' + r[4] + '">' + r[0] + '</span><span class="what">' + esc(r[1]) + '</span><span class="go">' + r[3] + "</span></a></li>").join("") + "</ul>"
           : '<p class="muted small">Nothing needs you right now.</p>') + "</div>" +
         '<div class="card"><h2>Waiting for you</h2><ul class="list attention">' +
-        [["marketing", w.marketing, "photos waiting for a post"], ["video", w.video, "videos waiting for clips"], ["operations", w.operations, "SOP drafts not published"]].map((x) =>
+        [["lead", w.lead, "new leads by email not answered"], ["support", w.support, "emails waiting more than a day"], ["marketing", w.marketing, "photos waiting for a post"], ["video", w.video, "videos waiting for clips"], ["operations", w.operations, "SOP drafts not published"]].map((x) =>
           '<li><a href="#/ai-team/' + x[0] + '"><span class="count ' + (x[1] ? "warn" : "") + '">' + (x[1] || 0) + '</span><span class="what">' + agentPic(x[0], 28) + " <strong>" + esc(AGENTS[x[0]].name) + "</strong> · " + esc(x[2]) + '</span><span class="go">Open</span></a></li>').join("") +
         '</ul><h2 style="margin-top:14px">What Barry checked</h2><ul class="list plain">' +
-        ["Reports, invoices and quotes", "Jobs, To do and recurring visits", "Socials, SOPs and HR", "What each agent is waiting on"].map((x) => '<li class="settings-item"><span>' + esc(x) + '</span><span class="muted small">' + at + "</span></li>").join("") +
+        ["Reports, invoices and quotes", "Jobs, To do and recurring visits", "Leads and emails waiting (Inbox)", "Socials, SOPs and HR", "What each agent is waiting on"].map((x) => '<li class="settings-item"><span>' + esc(x) + '</span><span class="muted small">' + at + "</span></li>").join("") +
         "</ul></div></div>" + canCard;
     } else if (k === "finance") body = financeBody(data) + canCard;
     else if (A.status === "partly") {
@@ -12432,13 +12593,13 @@
     // Desktop widths (update 40): lists, customer pages, settings and dashboards use the full width;
     // editors get a middle width with a section list; small screens stay centred.
     const wideScreens = ["", "customers", "customer", "quotes", "invoices", "reports", "services-due", "register", "jobs", "payments", "settings", "schedule", "team", "timesheets", "logbook",
-      "todo", "leave", "payroll", "social", "best-order", "activity", "customer-report", "ai-team", "revenue", "lead-sources"]; // update 106 (+116): more lists use the full width
+      "todo", "leave", "payroll", "social", "best-order", "activity", "customer-report", "ai-team", "revenue", "lead-sources", "inbox"]; // update 106 (+116): more lists use the full width
     const midScreens = ["new", "edit", "invoice", "quote", "done", "more"];
     const listOnly = ["incidents", "hazchem"].indexOf(parts[0]) !== -1 && !parts[1]; // update 106: their lists are wide, their forms stay readable
     if ((wideScreens.indexOf(parts[0] || "") !== -1 || listOnly) && !(parts[0] === "customer" && parts[1] === "new")) app.classList.add("wide");
     else if (midScreens.indexOf(parts[0]) !== -1) app.classList.add("mid");
     const navKeyOf = () => ({ customer: "customers", customers: "customers", "customer-report": "customers", "lead-sources": "customers", revenue: "invoices", schedule: "schedule", jobs: "schedule", run: "", reports: "reports", new: "reports", edit: "reports", done: "reports", start: "reports",
-      invoice: "invoices", invoices: "invoices", quote: "quotes", quotes: "quotes", weather: "tools", tools: "tools", plan: "tools", settings: ME && (ME.role === "admin" || ME.role === "office") ? "settings" : "more", setup: "more", "view-as": "more", myday: "more", sops: "more", social: ME && ME.role === "admin" ? "social" : "more", team: ME && (ME.role === "admin" || ME.role === "office") ? "team" : "more", hr: ME && ME.role === "admin" ? "hr" : "more", payroll: ME && ME.role === "admin" ? "hr" : "more", "ai-team": ME && ME.role === "admin" ? "ai-team" : "more", timesheets: "more", logbook: "more", register: "more", more: "more", "services-due": "services-due", payments: "invoices" })[parts[0]] || ""; // update 87: worked out after me(), so the role is known
+      invoice: "invoices", invoices: "invoices", quote: "quotes", quotes: "quotes", weather: "tools", tools: "tools", plan: "tools", settings: ME && (ME.role === "admin" || ME.role === "office") ? "settings" : "more", setup: "more", "view-as": "more", myday: "more", sops: "more", social: ME && ME.role === "admin" ? "social" : "more", team: ME && (ME.role === "admin" || ME.role === "office") ? "team" : "more", hr: ME && ME.role === "admin" ? "hr" : "more", payroll: ME && ME.role === "admin" ? "hr" : "more", "ai-team": ME && ME.role === "admin" ? "ai-team" : "more", inbox: ME && ME.role === "admin" ? "inbox" : "more", timesheets: "more", logbook: "more", register: "more", more: "more", "services-due": "services-due", payments: "invoices" })[parts[0]] || ""; // update 87: worked out after me(), so the role is known
     // Filling something in: no tab bar on phones (the form has its own buttons along the bottom).
     const task = ["new", "edit"].indexOf(parts[0]) !== -1 || (parts[0] === "invoice" && ["new", "for", "draft"].indexOf(parts[1]) !== -1) ||
       (parts[0] === "quote" && ["for", "edit"].indexOf(parts[1]) !== -1) || (parts[0] === "schedule" && parts[1] === "new") || (parts[0] === "customer" && parts[1] === "new");
@@ -12480,6 +12641,7 @@
       if (parts[0] === "revenue") return await showRevenue(params); // update 119
       if (parts[0] === "lead-sources") return await showLeadSources(params); // update 119
       if (parts[0] === "ai-team") return parts[1] ? await showAgent(parts[1]) : await showAiTeam(); // update 117
+      if (parts[0] === "inbox") return parts[1] === "settings" ? await showInboxSettings() : parts[1] === "m" && parts[2] ? await showInboxMessage(parts[2]) : await showInbox(parts[1] || "needs", params); // update 122
       if (parts[0] === "appearance") return showAppearance(); // update 107
       if (parts[0] === "jobs" && parts[1] === "all") return await showJobsList(params); // update 121
       if (parts[0] === "jobs" && parts[1] === "uninvoiced") return await showUninvoicedJobs();
