@@ -112,12 +112,14 @@ assert.equal((await J(admin, "/api/setup")).pack, "generic", "still the generic 
 console.log("✓ checklist: saving Business & branding, the agreement and each set of terms ticks them off; the rest are ticked by hand; an admin finishes it and Home stops asking");
 
 // ---------- the script's wrangler.toml ----------
-const boomaToml = readFileSync(ROOT + "/wrangler.toml", "utf8") + '\nPUBLIC_BASE_URL = "https://app.boomapests.com"\n\n[triggers]\ncrons = ["0 * * * *"]\n\n[[routes]]\npattern = "app.boomapests.com"\ncustom_domain = true\n';
+// The real wrangler.toml (its [vars] has PUBLIC_BASE_URL and the business details, [triggers] the crons), plus a custom-domain route.
+const boomaToml = readFileSync(ROOT + "/wrangler.toml", "utf8") + '\n[[routes]]\npattern = "app.boomapests.com"\ncustom_domain = true\n';
+assert.match(boomaToml, /\[vars\][\s\S]*PUBLIC_BASE_URL[\s\S]*\[triggers\]/);
 const toml = L.buildToml(boomaToml, { worker: "pest-ops-coastal", db: "pest-ops-coastal", dbId: "11111111-2222-4333-8444-555555555555", bucket: "pest-ops-coastal-files" });
 assert.match(toml, /^name = "pest-ops-coastal"$/m); assert.match(toml, /^main = "\.\.\/\.\.\/src\/index\.js"$/m);
 assert.match(toml, /^directory = "\.\.\/\.\.\/public"$/m); assert.match(toml, /^migrations_dir = "\.\.\/\.\.\/migrations"$/m);
 assert.match(toml, /^database_name = "pest-ops-coastal"$/m); assert.match(toml, /^database_id = "11111111-2222-4333-8444-555555555555"$/m); assert.match(toml, /^bucket_name = "pest-ops-coastal-files"$/m);
-assert.match(toml, /crons = \["0 \* \* \* \*"\]/, "same cron"); assert.match(toml, /^workers_dev = true$/m);
+assert.equal(toml.match(/^crons = .*$/m)?.[0], boomaToml.match(/^crons = .*$/m)[0], "same crons as Booma"); assert.match(toml, /^workers_dev = true$/m);
 assert.ok(toml.indexOf("workers_dev = true") < toml.indexOf("[assets]"), "workers_dev before the first table");
 assert.doesNotMatch(toml, /booma-ops|55c2c703|BUSINESS_|Booma Pest Control|boomapests|custom_domain/);
 assert.equal(L.parseDatabaseId('✅ Created\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "x"\ndatabase_id = "abcdef01-2345-4678-9abc-def012345678"'), "abcdef01-2345-4678-9abc-def012345678");
