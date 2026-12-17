@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#159447">
+<title>Booma – Reports</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/forms/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Booma">
+<link rel="stylesheet" href="/forms/app.css">
+<script>/* update 107: light or dark before anything draws (the saved choice is checked again after sign-in) */
+try { var t = localStorage.getItem("booma-theme") || "light", d = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", d ? "dark" : "light"); } catch (e) {}</script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="title">Booma Operations</a>
+    <span id="saveStatus" class="save-status" aria-live="polite"></span>
+  </header>
+  <nav id="mainNav" class="mainnav" aria-label="Main"></nav>
+  <main id="app" class="container"><p class="muted">Loading…</p></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/forms/print-pdf.js"></script>
+  <script src="/forms/app.js"></script>
+</body>
+</html>

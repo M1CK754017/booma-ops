@@ -1,0 +1,10625 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/forms/manifest.webmanifest">
+
+<meta charset="UTF-8">
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, viewport-fit=cover"
+>
+
+<meta
+  name="theme-color"
+  content="#159447"
+>
+
+<title>
+Operations Interface
+</title>
+
+
+<style>
+
+
+/* =====================================================
+   VARIABLES
+===================================================== */
+
+:root {
+
+  --green: #159447;
+  --green-dark: #0d7334;
+  --green-soft: #eaf8ef;
+
+  --blue: #246bfd;
+  --blue-soft: #edf4ff;
+
+  --purple: #7258d8;
+  --purple-soft: #f1efff;
+
+  --yellow: #d89600;
+  --yellow-soft: #fff6dd;
+
+  --red: #d84545;
+  --red-soft: #fff0f0;
+
+  --bg: #f4f7f5;
+  --panel: #ffffff;
+
+  --text: #162033;
+  --muted: #687386;
+
+  --border: #e2e8e4;
+
+  --radius: 16px;
+
+  --shadow:
+    0 5px 20px
+    rgba(18,45,29,.07);
+
+  --desktop-sidebar: 400px;
+
+}
+
+
+
+/* =====================================================
+   BASE
+===================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+
+html {
+  height: 100%;
+}
+
+
+body {
+
+  margin: 0;
+
+  min-height: 100%;
+
+  font-family:
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Arial,
+    sans-serif;
+
+  background:
+    var(--bg);
+
+  color:
+    var(--text);
+
+}
+
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+
+button {
+  cursor: pointer;
+}
+
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+
+h1 {
+
+  margin:
+    0 0 7px;
+
+  font-size:
+    27px;
+
+  line-height:
+    1.15;
+
+  letter-spacing:
+    -.02em;
+
+}
+
+
+h2 {
+
+  font-size:
+    19px;
+
+  margin:
+    25px 0 12px;
+
+}
+
+
+
+/* =====================================================
+   APP SHELL
+===================================================== */
+
+.app-shell {
+
+  min-height:
+    100vh;
+
+  background:
+    var(--panel);
+
+}
+
+
+.topbar {
+
+  height:
+    70px;
+
+  padding:
+    0 18px;
+
+  border-bottom:
+    1px solid var(--border);
+
+  background:
+    rgba(255,255,255,.97);
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    space-between;
+
+  position:
+    sticky;
+
+  top:
+    0;
+
+  z-index:
+    100;
+
+}
+
+
+.brand {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    11px;
+
+}
+
+
+.brand-mark {
+
+  width:
+    40px;
+
+  height:
+    40px;
+
+  border-radius:
+    12px;
+
+  background:
+    var(--green);
+
+  color:
+    white;
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  font-size:
+    19px;
+
+  font-weight:
+    800;
+
+}
+
+
+.brand-title {
+
+  font-weight:
+    800;
+
+  font-size:
+    18px;
+
+  line-height:
+    1.05;
+
+}
+
+
+.brand-subtitle {
+
+  margin-top:
+    3px;
+
+  font-size:
+    10px;
+
+  text-transform:
+    uppercase;
+
+  letter-spacing:
+    .11em;
+
+  color:
+    var(--muted);
+
+}
+
+
+.user-area {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    10px;
+
+}
+
+
+.dev-pill {
+
+  display:
+    none;
+
+  border-radius:
+    999px;
+
+  padding:
+    6px 10px;
+
+  font-size:
+    12px;
+
+  font-weight:
+    700;
+
+  color:
+    var(--green-dark);
+
+  background:
+    var(--green-soft);
+
+}
+
+
+.user-avatar {
+
+  width:
+    38px;
+
+  height:
+    38px;
+
+  border-radius:
+    50%;
+
+  background:
+    #e6f2eb;
+
+  color:
+    var(--green-dark);
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  font-weight:
+    800;
+
+}
+
+
+.weather-topbar-btn {
+
+  border:
+    0;
+
+  width:
+    38px;
+
+  height:
+    38px;
+
+  border-radius:
+    50%;
+
+  background:
+    var(--blue-soft);
+
+  color:
+    var(--blue);
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  font-size:
+    18px;
+
+  cursor:
+    pointer;
+
+  transition:
+    .15s ease;
+
+}
+
+
+.weather-topbar-btn:hover {
+
+  background:
+    #dbe9ff;
+
+}
+
+
+.logout-link {
+
+  width:
+    38px;
+
+  height:
+    38px;
+
+  border-radius:
+    50%;
+
+  background:
+    var(--red-soft);
+
+  color:
+    var(--red);
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  font-size:
+    17px;
+
+  text-decoration:
+    none;
+
+  transition:
+    .15s ease;
+
+}
+
+
+.logout-link:hover {
+
+  background:
+    #ffe0e0;
+
+}
+
+
+
+/* =====================================================
+   QUOTE BUILDER
+===================================================== */
+
+.quote-item-row {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    1fr 52px 78px 78px 34px;
+
+  gap:
+    7px;
+
+  align-items:
+    center;
+
+  margin-bottom:
+    10px;
+
+}
+
+
+.quote-item-row input {
+
+  padding:
+    10px;
+
+  font-size:
+    13px;
+
+}
+
+
+.quote-item-total {
+
+  font-weight:
+    750;
+
+  text-align:
+    right;
+
+  font-size:
+    13px;
+
+  color:
+    var(--text);
+
+}
+
+
+.quote-item-remove {
+
+  border:
+    0;
+
+  background:
+    var(--red-soft);
+
+  color:
+    var(--red);
+
+  width:
+    34px;
+
+  height:
+    34px;
+
+  border-radius:
+    8px;
+
+  font-size:
+    16px;
+
+  line-height:
+    1;
+
+  cursor:
+    pointer;
+
+}
+
+
+.quote-summary {
+
+  margin-top:
+    16px;
+
+  padding:
+    14px;
+
+  border-radius:
+    12px;
+
+  background:
+    #f6f9f7;
+
+}
+
+
+.quote-summary-row {
+
+  display:
+    flex;
+
+  justify-content:
+    space-between;
+
+  padding:
+    4px 0;
+
+  font-size:
+    14px;
+
+  color:
+    var(--muted);
+
+}
+
+
+.quote-summary-total {
+
+  margin-top:
+    6px;
+
+  padding-top:
+    10px;
+
+  border-top:
+    1px solid var(--border);
+
+  font-weight:
+    800;
+
+  font-size:
+    17px;
+
+  color:
+    var(--text);
+
+}
+
+
+
+/* =====================================================
+   COMMON
+===================================================== */
+
+.subtitle {
+
+  margin-bottom:
+    21px;
+
+  color:
+    var(--muted);
+
+  line-height:
+    1.5;
+
+}
+
+
+.card {
+
+  background:
+    white;
+
+  border:
+    1px solid var(--border);
+
+  border-radius:
+    var(--radius);
+
+  box-shadow:
+    var(--shadow);
+
+}
+
+
+.btn {
+
+  border:
+    0;
+
+  width:
+    100%;
+
+  padding:
+    14px 16px;
+
+  min-height:
+    49px;
+
+  border-radius:
+    12px;
+
+  font-weight:
+    750;
+
+}
+
+
+.btn-primary {
+
+  background:
+    var(--green);
+
+  color:
+    white;
+
+}
+
+
+.btn-primary:hover {
+  background:
+    var(--green-dark);
+}
+
+
+.btn-outline {
+
+  color:
+    var(--green-dark);
+
+  border:
+    1px solid var(--green);
+
+  background:
+    white;
+
+}
+
+
+.back-btn {
+
+  border:
+    0;
+
+  background:
+    transparent;
+
+  padding:
+    0;
+
+  margin:
+    0 0 18px;
+
+  color:
+    var(--green-dark);
+
+  font-weight:
+    750;
+
+}
+
+
+
+/* =====================================================
+   CUSTOMER RESULTS
+===================================================== */
+
+.customer-result {
+
+  padding:
+    15px;
+
+  margin-bottom:
+    10px;
+
+  display:
+    flex;
+
+  gap:
+    13px;
+
+  align-items:
+    center;
+
+  cursor:
+    pointer;
+
+  transition:
+    .15s ease;
+
+}
+
+
+.customer-result:hover {
+
+  border-color:
+    #bfd4c6;
+
+}
+
+
+.customer-result.selected {
+
+  border-color:
+    var(--green);
+
+  background:
+    #fbfefc;
+
+}
+
+
+.avatar {
+
+  width:
+    47px;
+
+  height:
+    47px;
+
+  flex-shrink:
+    0;
+
+  border-radius:
+    50%;
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  background:
+    #e4f3ea;
+
+  color:
+    var(--green-dark);
+
+  font-weight:
+    800;
+
+}
+
+
+.customer-main {
+
+  flex:
+    1;
+
+  min-width:
+    0;
+
+}
+
+
+.customer-name {
+
+  font-weight:
+    780;
+
+  margin-bottom:
+    4px;
+
+}
+
+
+.customer-meta {
+
+  color:
+    var(--muted);
+
+  font-size:
+    13px;
+
+  line-height:
+    1.45;
+
+}
+
+
+.chevron {
+
+  font-size:
+    23px;
+
+  color:
+    #89928e;
+
+}
+
+
+
+/* =====================================================
+   ACTION CARDS
+===================================================== */
+
+.action-grid {
+
+  display:
+    grid;
+
+  gap:
+    10px;
+
+}
+
+
+.action-card {
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  gap:
+    12px;
+
+  min-height:
+    72px;
+
+  padding:
+    13px;
+
+  border:
+    1px solid var(--border);
+
+  border-radius:
+    14px;
+
+  background:
+    white;
+
+  cursor:
+    pointer;
+
+  transition:
+    .15s ease;
+
+}
+
+
+.action-card:hover {
+
+  border-color:
+    #cbd8d0;
+
+  transform:
+    translateY(-1px);
+
+}
+
+
+.action-icon {
+
+  width:
+    44px;
+
+  height:
+    44px;
+
+  border-radius:
+    12px;
+
+  flex-shrink:
+    0;
+
+  display:
+    grid;
+
+  place-items:
+    center;
+
+  font-size:
+    19px;
+
+}
+
+
+.icon-green {
+  background:
+    var(--green-soft);
+}
+
+
+.icon-blue {
+  background:
+    var(--blue-soft);
+}
+
+
+.icon-yellow {
+  background:
+    var(--yellow-soft);
+}
+
+
+.icon-purple {
+  background:
+    var(--purple-soft);
+}
+
+
+.icon-red {
+  background:
+    var(--red-soft);
+}
+
+
+.action-copy {
+  flex: 1;
+}
+
+
+.action-title {
+  font-weight: 760;
+}
+
+
+.action-description {
+
+  margin-top:
+    3px;
+
+  color:
+    var(--muted);
+
+  font-size:
+    12px;
+
+}
+
+
+
+/* =====================================================
+   PROFILE
+===================================================== */
+
+.profile-card {
+  padding:
+    18px;
+}
+
+
+.profile-heading {
+
+  display:
+    flex;
+
+  gap:
+    14px;
+
+  align-items:
+    center;
+
+}
+
+
+.profile-heading .avatar {
+
+  width:
+    58px;
+
+  height:
+    58px;
+
+  font-size:
+    19px;
+
+}
+
+
+.profile-name {
+
+  font-size:
+    21px;
+
+  font-weight:
+    800;
+
+}
+
+
+.tags {
+
+  display:
+    flex;
+
+  flex-wrap:
+    wrap;
+
+  gap:
+    7px;
+
+  margin-top:
+    8px;
+
+}
+
+
+.tag {
+
+  display:
+    inline-block;
+
+  padding:
+    5px 9px;
+
+  border-radius:
+    999px;
+
+  background:
+    var(--green-soft);
+
+  color:
+    var(--green-dark);
+
+  font-size:
+    11px;
+
+  font-weight:
+    700;
+
+}
+
+
+.contact-lines {
+  margin-top:
+    18px;
+}
+
+
+.contact-line {
+
+  display:
+    flex;
+
+  gap:
+    10px;
+
+  margin:
+    9px 0;
+
+  font-size:
+    14px;
+
+}
+
+
+.service-summary {
+
+  margin-top:
+    17px;
+
+  padding:
+    14px;
+
+  border-radius:
+    13px;
+
+  background:
+    #f6f9f7;
+
+  display:
+    grid;
+
+  grid-template-columns:
+    1fr 1fr;
+
+  gap:
+    13px;
+
+}
+
+
+.summary-label {
+
+  color:
+    var(--muted);
+
+  font-size:
+    11px;
+
+}
+
+
+.summary-value {
+
+  margin-top:
+    4px;
+
+  font-size:
+    14px;
+
+  font-weight:
+    750;
+
+}
+
+
+.primary-actions {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    1fr 1fr;
+
+  gap:
+    10px;
+
+  margin-top:
+    16px;
+
+}
+
+
+
+/* =====================================================
+   FORMS
+===================================================== */
+
+.form-card {
+  padding:
+    18px;
+}
+
+
+.form-row {
+
+  display:
+    grid;
+
+  gap:
+    16px;
+
+}
+
+
+.field {
+  margin-bottom:
+    16px;
+}
+
+
+label {
+
+  display:
+    block;
+
+  margin-bottom:
+    7px;
+
+  font-size:
+    12px;
+
+  font-weight:
+    750;
+
+}
+
+
+input,
+select,
+textarea {
+
+  width:
+    100%;
+
+  padding:
+    13px;
+
+  border:
+    1px solid #ccd5d0;
+
+  border-radius:
+    11px;
+
+  background:
+    white;
+
+  outline:
+    none;
+
+  color:
+    var(--text);
+
+}
+
+
+textarea {
+
+  min-height:
+    100px;
+
+  resize:
+    vertical;
+
+}
+
+
+input:focus,
+select:focus,
+textarea:focus {
+
+  border-color:
+    var(--green);
+
+  box-shadow:
+    0 0 0 3px
+    rgba(21,148,71,.09);
+
+}
+
+
+.form-submit {
+  margin-top:
+    18px;
+}
+
+
+
+/* =====================================================
+   ADDRESS AUTOCOMPLETE
+===================================================== */
+
+.address-autocomplete {
+  position:
+    relative;
+}
+
+
+.address-suggestions {
+
+  position:
+    absolute;
+
+  top:
+    calc(100% + 4px);
+
+  left:
+    0;
+
+  right:
+    0;
+
+  z-index:
+    1000;
+
+  background:
+    #fff;
+
+  border:
+    1px solid #d9dedb;
+
+  border-radius:
+    10px;
+
+  box-shadow:
+    0 10px 24px
+    rgba(0,0,0,.10);
+
+  max-height:
+    260px;
+
+  overflow-y:
+    auto;
+
+}
+
+
+.address-suggestion {
+
+  padding:
+    12px 14px;
+
+  cursor:
+    pointer;
+
+  border-bottom:
+    1px solid #eef1ef;
+
+  font-size:
+    14px;
+
+  line-height:
+    1.4;
+
+}
+
+
+.address-suggestion:last-child {
+  border-bottom:
+    none;
+}
+
+
+.address-suggestion:hover {
+  background:
+    #f5f8f6;
+}
+
+
+.address-suggestion-title {
+  font-weight:
+    600;
+}
+
+
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+.mobile-main {
+
+  padding:
+    22px 17px 105px;
+
+  max-width:
+    620px;
+
+  margin:
+    0 auto;
+
+}
+
+
+.page {
+  display:
+    none;
+}
+
+
+.page.active {
+  display:
+    block;
+}
+
+
+.search-wrap {
+  position:
+    relative;
+}
+
+
+.search-icon {
+
+  position:
+    absolute;
+
+  left:
+    15px;
+
+  top:
+    14px;
+
+  font-size:
+    19px;
+
+  color:
+    var(--muted);
+
+}
+
+
+.search-input {
+
+  width:
+    100%;
+
+  height:
+    50px;
+
+  padding:
+    0 15px 0 44px;
+
+  border:
+    1px solid #ccd5d0;
+
+  border-radius:
+    13px;
+
+  background:
+    white;
+
+  font-size:
+    16px;
+
+}
+
+
+.result-count {
+
+  margin:
+    12px 2px;
+
+  color:
+    var(--muted);
+
+  font-size:
+    13px;
+
+}
+
+
+.new-customer-btn {
+  margin-top:
+    16px;
+}
+
+
+.mobile-nav {
+
+  position:
+    fixed;
+
+  left:
+    0;
+
+  right:
+    0;
+
+  bottom:
+    0;
+
+  z-index:
+    100;
+
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(5,1fr);
+
+  padding:
+    7px 8px
+    calc(7px + env(safe-area-inset-bottom));
+
+  border-top:
+    1px solid var(--border);
+
+  background:
+    rgba(255,255,255,.97);
+
+}
+
+
+.nav-btn {
+
+  border:
+    0;
+
+  background:
+    transparent;
+
+  color:
+    var(--muted);
+
+  padding:
+    7px 3px;
+
+  border-radius:
+    10px;
+
+  font-size:
+    11px;
+
+  font-weight:
+    650;
+
+}
+
+
+.nav-btn.active {
+
+  color:
+    var(--green-dark);
+
+  background:
+    var(--green-soft);
+
+}
+
+
+.nav-icon {
+
+  display:
+    block;
+
+  font-size:
+    19px;
+
+  margin-bottom:
+    3px;
+
+}
+
+
+
+/* =====================================================
+   OPTION CARDS
+===================================================== */
+
+.option-card {
+
+  display:
+    flex;
+
+  gap:
+    11px;
+
+  align-items:
+    flex-start;
+
+  margin-bottom:
+    10px;
+
+  padding:
+    14px;
+
+  border:
+    1px solid var(--border);
+
+  border-radius:
+    13px;
+
+  background:
+    white;
+
+}
+
+
+.option-card input {
+
+  width:
+    auto;
+
+  margin-top:
+    3px;
+
+}
+
+
+.option-description {
+
+  margin-top:
+    4px;
+
+  color:
+    var(--muted);
+
+  font-size:
+    12px;
+
+}
+
+
+
+/* =====================================================
+   JOB HISTORY
+===================================================== */
+
+.job-item {
+
+  padding:
+    15px;
+
+  border-bottom:
+    1px solid var(--border);
+
+}
+
+
+.job-item:last-child {
+  border-bottom:
+    0;
+}
+
+
+.job-top {
+
+  display:
+    flex;
+
+  justify-content:
+    space-between;
+
+  align-items:
+    center;
+
+  gap:
+    12px;
+
+}
+
+
+.job-date {
+  font-weight:
+    760;
+}
+
+
+.status {
+
+  padding:
+    5px 8px;
+
+  border-radius:
+    999px;
+
+  background:
+    var(--green-soft);
+
+  color:
+    var(--green-dark);
+
+  font-size:
+    10px;
+
+  font-weight:
+    700;
+
+}
+
+
+.job-detail {
+
+  margin-top:
+    5px;
+
+  color:
+    var(--muted);
+
+  font-size:
+    13px;
+
+}
+
+
+
+/* =====================================================
+   DESKTOP SIDEBAR NAV
+===================================================== */
+
+.desktop-nav {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(5,minmax(0,1fr));
+
+  gap:
+    7px;
+
+  width:
+    100%;
+
+  margin-bottom:
+    30px;
+
+  padding-bottom:
+    24px;
+
+  border-bottom:
+    1px solid var(--border);
+
+}
+
+
+.desktop-nav-btn {
+
+  appearance:
+    none;
+
+  border:
+    0;
+
+  min-width:
+    0;
+
+  height:
+    82px;
+
+  padding:
+    10px 4px;
+
+  display:
+    flex;
+
+  flex-direction:
+    column;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  gap:
+    7px;
+
+  border-radius:
+    14px;
+
+  background:
+    #f2f4f3;
+
+  color:
+    #5f6964;
+
+  font-size:
+    12px;
+
+  font-weight:
+    700;
+
+  transition:
+    .18s ease;
+
+}
+
+
+.desktop-nav-btn:hover {
+
+  background:
+    #edf2ef;
+
+  transform:
+    translateY(-1px);
+
+}
+
+
+.desktop-nav-btn.active {
+
+  background:
+    #e7f5ec;
+
+  color:
+    var(--green-dark);
+
+}
+
+
+.desktop-nav-icon {
+
+  display:
+    block;
+
+  font-size:
+    22px;
+
+  line-height:
+    1;
+
+}
+
+
+.desktop-nav-label {
+
+  display:
+    block;
+
+  white-space:
+    nowrap;
+
+}
+
+
+
+/* =====================================================
+   DESKTOP CUSTOMER SEARCH
+===================================================== */
+
+.sidebar-eyebrow {
+
+  margin-bottom:
+    8px;
+
+  color:
+    var(--green-dark);
+
+  font-size:
+    12px;
+
+  font-weight:
+    800;
+
+  letter-spacing:
+    .08em;
+
+}
+
+
+.sidebar-title {
+
+  margin:
+    0 0 8px;
+
+  color:
+    var(--text);
+
+  font-size:
+    27px;
+
+  line-height:
+    1.15;
+
+  font-weight:
+    750;
+
+}
+
+
+.sidebar-subtitle {
+
+  margin:
+    0 0 22px;
+
+  color:
+    var(--muted);
+
+  font-size:
+    15px;
+
+  line-height:
+    1.5;
+
+}
+
+
+.sidebar-search-wrap {
+
+  position:
+    relative;
+
+  width:
+    100%;
+
+  margin-bottom:
+    14px;
+
+}
+
+
+.sidebar-search-wrap input {
+
+  width:
+    100%;
+
+  height:
+    52px;
+
+  padding:
+    0 16px 0 46px;
+
+  border:
+    1px solid #d8dedb;
+
+  border-radius:
+    12px;
+
+  background:
+    white;
+
+  color:
+    var(--text);
+
+  font-size:
+    15px;
+
+}
+
+
+.sidebar-search-wrap input:focus {
+
+  border-color:
+    var(--green);
+
+  box-shadow:
+    0 0 0 3px
+    rgba(23,157,78,.10);
+
+}
+
+
+.sidebar-search-icon {
+
+  position:
+    absolute;
+
+  left:
+    16px;
+
+  top:
+    50%;
+
+  transform:
+    translateY(-50%);
+
+  color:
+    #6f7a74;
+
+  font-size:
+    24px;
+
+  pointer-events:
+    none;
+
+}
+
+
+.desktop-new-customer-btn {
+
+  width:
+    100%;
+
+  min-height:
+    52px;
+
+  border:
+    0;
+
+  border-radius:
+    12px;
+
+  display:
+    flex;
+
+  align-items:
+    center;
+
+  justify-content:
+    center;
+
+  gap:
+    8px;
+
+  padding:
+    12px 18px;
+
+  background:
+    var(--green);
+
+  color:
+    white;
+
+  font-size:
+    15px;
+
+  font-weight:
+    750;
+
+  box-shadow:
+    0 5px 12px
+    rgba(21,131,66,.14);
+
+  transition:
+    .18s ease;
+
+}
+
+
+.desktop-new-customer-btn:hover {
+
+  background:
+    var(--green-dark);
+
+  transform:
+    translateY(-1px);
+
+}
+
+
+.new-customer-plus {
+
+  font-size:
+    23px;
+
+  line-height:
+    1;
+
+}
+
+
+.desktop-customer-count {
+
+  margin-top:
+    18px;
+
+  color:
+    var(--muted);
+
+  font-size:
+    12px;
+
+}
+
+
+.desktop-customer-results {
+  margin-top:
+    10px;
+}
+
+
+
+/* =====================================================
+   DESKTOP LAYOUT
+===================================================== */
+
+.desktop-layout {
+  display:
+    none;
+}
+
+
+.desktop-sidebar {
+
+  background:
+    #ffffff;
+
+  border-right:
+    1px solid var(--border);
+
+  overflow-y:
+    auto;
+
+}
+
+
+.desktop-sidebar-inner {
+  padding:
+    26px 20px 40px;
+}
+
+
+.desktop-workspace {
+
+  overflow-y:
+    auto;
+
+  background:
+    #f7f9f8;
+
+}
+
+
+.desktop-content {
+
+  max-width:
+    1050px;
+
+  padding:
+    32px;
+
+  margin:
+    0 auto;
+
+}
+
+
+.desktop-title-row {
+
+  display:
+    flex;
+
+  align-items:
+    flex-start;
+
+  justify-content:
+    space-between;
+
+  margin-bottom:
+    23px;
+
+}
+
+
+.desktop-eyebrow {
+
+  color:
+    var(--green-dark);
+
+  font-weight:
+    750;
+
+  font-size:
+    12px;
+
+  text-transform:
+    uppercase;
+
+  letter-spacing:
+    .06em;
+
+  margin-bottom:
+    7px;
+
+}
+
+
+.desktop-title {
+
+  margin:
+    0;
+
+  font-size:
+    29px;
+
+}
+
+
+.desktop-subtitle {
+
+  margin-top:
+    6px;
+
+  color:
+    var(--muted);
+
+}
+
+
+.workspace-grid {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    minmax(0,1fr);
+
+  gap:
+    20px;
+
+}
+
+
+.desktop-actions-grid {
+
+  display:
+    grid;
+
+  grid-template-columns:
+    repeat(2,1fr);
+
+  gap:
+    11px;
+
+}
+
+
+.desktop-profile {
+  padding:
+    20px;
+}
+
+
+.desktop-action-workspace {
+
+  margin-top:
+    20px;
+
+  padding:
+    21px;
+
+}
+
+
+.desktop-panel {
+  display:
+    none;
+}
+
+
+.desktop-panel.active {
+  display:
+    block;
+}
+
+
+.panel-header {
+
+  display:
+    flex;
+
+  justify-content:
+    space-between;
+
+  align-items:
+    center;
+
+  margin-bottom:
+    19px;
+
+}
+
+
+.panel-title {
+
+  font-size:
+    21px;
+
+  font-weight:
+    800;
+
+}
+
+
+.panel-close {
+
+  border:
+    0;
+
+  background:
+    #edf1ef;
+
+  width:
+    34px;
+
+  height:
+    34px;
+
+  border-radius:
+    10px;
+
+}
+
+
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (
+  min-width:700px
+)
+and (
+  max-width:1049px
+) {
+
+  .mobile-main {
+
+    max-width:
+      760px;
+
+    padding-left:
+      28px;
+
+    padding-right:
+      28px;
+
+  }
+
+
+  .action-grid {
+
+    grid-template-columns:
+      repeat(2,1fr);
+
+  }
+
+
+  .form-row.two {
+
+    grid-template-columns:
+      1fr 1fr;
+
+  }
+
+
+  .dev-pill {
+    display:
+      inline-block;
+  }
+
+}
+
+
+
+/* =====================================================
+   DESKTOP
+===================================================== */
+
+@media (
+  min-width:1050px
+) {
+
+  body {
+    overflow:
+      hidden;
+  }
+
+
+  .app-shell {
+    height:
+      100vh;
+  }
+
+
+  .topbar {
+
+    height:
+      72px;
+
+    padding:
+      0 25px;
+
+  }
+
+
+  .dev-pill {
+    display:
+      inline-block;
+  }
+
+
+  .mobile-main,
+  .mobile-nav {
+    display:
+      none;
+  }
+
+
+  .desktop-layout {
+
+    display:
+      grid;
+
+    grid-template-columns:
+      var(--desktop-sidebar)
+      minmax(0,1fr);
+
+    height:
+      calc(100vh - 72px);
+
+  }
+
+
+  .workspace-grid {
+
+    grid-template-columns:
+      minmax(0,1fr)
+      330px;
+
+  }
+
+
+  .form-row.two {
+
+    grid-template-columns:
+      repeat(2,1fr);
+
+  }
+
+}
+
+
+
+/* =====================================================
+   LARGE DESKTOP
+===================================================== */
+
+@media (
+  min-width:1400px
+) {
+
+  :root {
+    --desktop-sidebar:
+      420px;
+  }
+
+
+  .desktop-content {
+    max-width:
+      1180px;
+  }
+
+
+  .workspace-grid {
+
+    grid-template-columns:
+      minmax(0,1fr)
+      380px;
+
+  }
+
+}
+
+
+</style>
+
+</head>
+
+
+
+<body>
+
+
+<datalist id="quoteServiceOptions">
+  <option value="Residential Pest Control">
+  <option value="Commercial Pest Management">
+  <option value="Rodent Control">
+  <option value="End of Lease Pest Control">
+  <option value="Termite Inspection">
+  <option value="Termite Management">
+  <option value="Termite Active Treatment">
+  <option value="Protection Plan">
+  <option value="Mosquito Management">
+  <option value="Flea Treatment">
+  <option value="Call-out / Travel Fee">
+</datalist>
+
+
+<div class="app-shell">
+
+
+<header class="topbar">
+
+  <div class="brand">
+
+    <div class="brand-mark">
+      B
+    </div>
+
+    <div>
+
+      <div class="brand-title">
+        Booma Pest Control
+      </div>
+
+      <div class="brand-subtitle">
+        Powered by BoomHub
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="user-area">
+
+    <button
+      class="weather-topbar-btn"
+      onclick="openWeatherTool()"
+      title="Weather Lookup"
+    >
+      ☁
+    </button>
+
+    <div class="dev-pill">
+      Prototype
+    </div>
+
+    <div class="user-avatar">
+      MJ
+    </div>
+
+    <a
+      href="/logout"
+      class="logout-link"
+      title="Log out"
+    >
+      ⏻
+    </a>
+
+  </div>
+
+</header>
+
+
+
+<!-- =====================================================
+     MOBILE / TABLET
+===================================================== -->
+
+<main class="mobile-main">
+
+
+<!-- MOBILE HOME -->
+
+<section
+  id="mobile-home"
+  class="page active"
+>
+
+  <h1>
+    Home
+  </h1>
+
+  <div class="subtitle">
+    Choose what you would like to do.
+  </div>
+
+
+  <div class="action-grid">
+
+
+    <div
+      class="action-card"
+      onclick="mobileGo('mobile-search')"
+    >
+
+      <div class="action-icon icon-green">
+        ♙
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Customers
+        </div>
+
+        <div class="action-description">
+          Search, view or manage customers.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="mobileGo('mobile-new-customer')"
+    >
+
+      <div class="action-icon icon-green">
+        ＋
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          New Customer
+        </div>
+
+        <div class="action-description">
+          Add a customer to the CRM.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="mobileOpenJobs()"
+    >
+
+      <div class="action-icon icon-green">
+        ▣
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Jobs
+        </div>
+
+        <div class="action-description">
+          View customer service history.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="openReports()"
+    >
+
+      <div class="action-icon icon-green">
+        ✎
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Submit Report
+        </div>
+
+        <div class="action-description">
+          Pest service and termite inspection reports.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="mobileGo('mobile-more')"
+    >
+
+      <div class="action-icon icon-green">
+        ☰
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          More
+        </div>
+
+        <div class="action-description">
+          Quotes, invoices and automations.
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+  <div
+    class="section-heading"
+    style="margin-top:24px;"
+  >
+    Upcoming Jobs
+  </div>
+
+  <div
+    class="card"
+    data-home-upcoming-jobs
+  >
+
+    <div class="job-item">
+
+      <div class="job-detail">
+        Loading upcoming jobs...
+      </div>
+
+    </div>
+
+  </div>
+
+  <button
+    class="btn btn-secondary"
+    style="margin-top:12px;"
+    onclick="mobileOpenAllJobs()"
+  >
+    View All Jobs
+  </button> 
+
+
+</section>
+
+
+
+<!-- MOBILE SEARCH -->
+
+<section
+  id="mobile-search"
+  class="page"
+>
+
+  <h1>
+    Find a customer
+  </h1>
+
+  <div class="subtitle">
+    Search by name, mobile number or email address.
+  </div>
+
+
+  <div class="search-wrap">
+
+    <div class="search-icon">
+      ⌕
+    </div>
+
+    <input
+      id="mobileSearch"
+      class="search-input"
+      type="search"
+      placeholder="Search customers..."
+      autocomplete="off"
+    >
+
+  </div>
+
+
+  <div
+    id="mobileResultCount"
+    class="result-count"
+  ></div>
+
+
+  <div
+    id="mobileCustomerResults"
+  ></div>
+
+
+  <button
+    class="btn btn-primary new-customer-btn"
+    onclick="mobileGo('mobile-new-customer')"
+  >
+    + New Customer
+  </button>
+
+</section>
+
+
+
+<!-- MOBILE PROFILE -->
+
+<section
+  id="mobile-profile"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-search')"
+  >
+    ← Back to customers
+  </button>
+
+
+  <div class="card profile-card">
+
+    <div class="profile-heading">
+
+      <div
+        class="avatar"
+        data-customer-initials
+      ></div>
+
+      <div>
+
+        <div
+          class="profile-name"
+          data-customer-name
+        ></div>
+
+        <div class="tags">
+
+          <span class="tag">
+            Customer
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="contact-lines">
+
+      <div class="contact-line">
+        <span>☎</span>
+        <span data-customer-phone></span>
+      </div>
+
+      <div class="contact-line">
+        <span>✉</span>
+        <span data-customer-email></span>
+      </div>
+
+      <div class="contact-line">
+        <span>⌖</span>
+        <span data-customer-address></span>
+      </div>
+
+    </div>
+
+
+    <div class="service-summary">
+
+      <div>
+
+        <div class="summary-label">
+          Customer Type
+        </div>
+
+        <div
+          class="summary-value"
+          data-customer-type
+        >
+          Not set
+        </div>
+
+      </div>
+
+
+      <div>
+
+        <div class="summary-label">
+          Last Service
+        </div>
+
+        <div class="summary-value">
+
+          <span
+            data-last-service-type
+          >
+            Not set
+          </span>
+
+          ·
+
+          <span
+            data-last-service-date
+          >
+            Not set
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <div>
+
+        <div class="summary-label">
+          Next Due
+        </div>
+
+        <div
+          class="summary-value"
+          data-next-service-due
+        >
+          Not set
+        </div>
+
+      </div>
+
+
+      <div>
+
+        <div class="summary-label">
+          Marketing Consent
+        </div>
+
+        <div
+          class="summary-value"
+          data-marketing-consent
+        >
+          Not set
+        </div>
+
+      </div>
+
+
+      <div>
+
+        <div class="summary-label">
+          Google Review
+        </div>
+
+        <div
+          class="summary-value"
+          data-google-review-status
+        >
+          Not set
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="primary-actions">
+
+      <button
+        class="btn btn-primary"
+        onclick="mobileGo('mobile-booking')"
+      >
+        Create Booking
+      </button>
+
+
+      <button
+        class="btn btn-outline"
+        onclick="mobileGo('mobile-complete')"
+      >
+        Complete Service
+      </button>
+
+
+      <button
+        class="btn btn-outline"
+        onclick="startReportForCustomer()"
+      >
+        Submit Report
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <h2>
+    Customer Actions
+  </h2>
+
+
+  <div class="action-grid">
+
+
+    <div
+      class="action-card"
+      onclick="openQuoteBuilder('mobile')"
+    >
+
+      <div class="action-icon icon-green">
+        $
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Create Quote
+        </div>
+
+        <div class="action-description">
+          Build and send a quick quote.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="mobileGo('mobile-nurture')"
+    >
+
+      <div class="action-icon icon-green">
+        ➤
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Start Nurture
+        </div>
+
+        <div class="action-description">
+          Add this customer to a nurture workflow.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="mobileGo('mobile-review')"
+    >
+
+      <div class="action-icon icon-yellow">
+        ★
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Request Google Review
+        </div>
+
+        <div class="action-description">
+          Trigger the review request workflow.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Pre-Service Advice')"
+    >
+
+      <div class="action-icon icon-blue">
+        ▣
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Send Pre-Service Advice
+        </div>
+
+        <div class="action-description">
+          Send customer preparation information.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Re-engagement')"
+    >
+
+      <div class="action-icon icon-purple">
+        ↻
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Re-engage Customer
+        </div>
+
+        <div class="action-description">
+          Start a win-back workflow.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="mobileGo('mobile-jobs')"
+    >
+
+      <div class="action-icon icon-green">
+        ☷
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Job History
+        </div>
+
+        <div class="action-description">
+          View past and upcoming services.
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+</section>
+
+
+
+<!-- MOBILE BOOKING -->
+
+<section
+  id="mobile-booking"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-profile')"
+  >
+    ← Customer
+  </button>
+
+
+  <h1>
+    Create Booking
+  </h1>
+
+
+  <div class="subtitle">
+
+    Create a new appointment for
+
+    <strong
+      data-customer-name
+    ></strong>.
+
+  </div>
+
+
+  <div class="card form-card">
+
+    <div class="field">
+
+      <label>
+        Service Type
+      </label>
+
+      <select data-booking-service>
+        <option value="annual-pest">Residential Pest Control</option>
+        <option value="commercial-pest">Commercial Pest Management</option>
+        <option value="rodent-control">Rodent Control</option>
+        <option value="end-of-lease">End of Lease Pest Control</option>
+        <option value="termite-inspection">Termite Inspection</option>
+        <option value="termite-management">Termite Management</option>
+        <option value="termite-active">Termite Active Treatment</option>
+        <option value="protection-plan">Protection Plan</option>
+        <option value="mosquito-management">Mosquito Management</option>
+        <option value="flea-treatment">Flea Treatment</option>
+      </select>
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Property Size
+      </label>
+
+      <select data-property-size>
+
+        <option>
+          Compact Property
+        </option>
+
+        <option selected>
+          Standard Property
+        </option>
+
+        <option>
+          Large Property
+        </option>
+
+        <option>
+          Not Applicable
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <div class="form-row two">
+
+      <div class="field">
+
+        <label>
+  Booking Date
+</label>
+
+<input
+  type="date"
+  data-booking-date
+>
+
+      </div>
+
+
+      <div class="field">
+
+      <label>
+  Booking Time
+</label>
+
+<select
+  data-booking-time
+  disabled
+>
+  <option value="">
+    Select a date first
+  </option>
+</select>
+
+      </div>
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Technician
+      </label>
+
+      <select>
+
+        <option>
+          Michael
+        </option>
+
+        <option>
+          Assign Automatically
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Price
+      </label>
+
+      <input
+  type="number"
+  data-booking-price
+  placeholder="249.00"
+  min="0"
+  step="0.01"
+>
+
+    </div>
+
+
+    <div class="field address-autocomplete">
+
+      <label>
+        Service Address
+      </label>
+
+      <input
+        type="text"
+        data-booking-address
+        data-address-search
+        placeholder="Start typing an address..."
+        autocomplete="off"
+      >
+
+      <div
+        class="address-suggestions"
+        data-address-suggestions
+        style="display:none;"
+      ></div>
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Internal Notes
+      </label>
+
+      <textarea
+  data-booking-notes
+  placeholder="Access instructions, pets, customer requests..."
+></textarea>
+
+    </div>
+
+  </div>
+
+
+<button
+  class="btn btn-primary form-submit"
+  data-create-booking
+  onclick="createBooking(this)"
+>
+  Create Booking
+</button>
+
+</section>
+
+<!-- MOBILE JOB DETAILS -->
+
+<section
+  id="mobile-job-details"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-home')"
+  >
+    ← Upcoming Jobs
+  </button>
+
+  <h1>
+    Job Details
+  </h1>
+
+  <div class="subtitle">
+    View and manage this booking.
+  </div>
+
+
+  <div class="card">
+
+    <div class="job-top">
+
+      <div
+        class="job-date"
+        data-job-date
+      >
+        Booking date
+      </div>
+
+      <div
+        class="status"
+        data-job-status
+      >
+        Confirmed
+      </div>
+
+    </div>
+
+
+    <h2
+      data-job-customer-name
+    >
+      Customer
+    </h2>
+
+
+    <div class="customer-meta">
+
+      <div data-job-service>
+        Service
+      </div>
+
+      <div data-job-time>
+        Booking time
+      </div>
+
+      <div data-job-address>
+        Service address
+      </div>
+
+      <div data-job-phone>
+        Phone
+      </div>
+
+      <div data-job-email>
+        Email
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="action-grid">
+
+    <button
+      class="btn btn-secondary"
+      onclick="callSelectedJobCustomer()"
+    >
+      Call Customer
+    </button>
+
+    <button
+      class="btn btn-secondary"
+      onclick="messageSelectedJobCustomer()"
+    >
+      Send Message
+    </button>
+
+    <button
+      class="btn btn-secondary"
+      onclick="openSelectedJobCustomer()"
+    >
+      Open Customer
+    </button>
+
+    <button
+      class="btn btn-secondary"
+      onclick="startReportForJob()"
+    >
+      Submit Report
+    </button>
+
+    <button
+      class="btn btn-primary"
+      onclick="completeSelectedJob()"
+    >
+      Complete Service
+    </button>
+
+  </div>
+
+</section>
+
+<!-- MOBILE COMPLETE -->
+
+<section
+  id="mobile-complete"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-job-details')"
+  >
+    ← Job Details
+  </button>
+
+  <h1>
+    Complete Service
+  </h1>
+
+  <div class="subtitle">Confirm the service details and follow-up.</div>
+
+  <div class="card form-card">
+    <div class="field">
+      <label>Completed Service</label>
+      <select data-completion-service></select>
+    </div>
+
+    <div class="field">
+      <label>Completion Date</label>
+      <input type="date" data-completion-date>
+    </div>
+
+    <div class="field">
+      <label>Next Service Due</label>
+      <select data-next-service-choice></select>
+    </div>
+
+    <div class="field" data-custom-next-date-wrap style="display:none;">
+      <label>Custom Next-Service Date</label>
+      <input type="date" data-custom-next-date>
+    </div>
+
+    <div class="customer-meta">
+      GHL will automatically check and start the correct follow-up automation.
+    </div>
+  </div>
+
+  <button class="btn btn-primary form-submit" onclick="submitServiceCompletion(this)">
+    Complete Service
+  </button>
+
+</section>
+
+
+
+<!-- MOBILE REVIEW -->
+
+<section
+  id="mobile-review"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-profile')"
+  >
+    ← Customer
+  </button>
+
+  <h1>
+    Request Review
+  </h1>
+
+  <div class="subtitle">
+
+    Send a Google review request to
+
+    <strong
+      data-customer-name
+    ></strong>.
+
+  </div>
+
+  <button
+    class="btn btn-primary"
+    onclick="prototypeNotice('Request Review')"
+  >
+    Send Review Request
+  </button>
+
+</section>
+
+
+
+<!-- MOBILE NURTURE -->
+
+<section
+  id="mobile-nurture"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-profile')"
+  >
+    ← Customer
+  </button>
+
+  <h1>
+    Start Nurture
+  </h1>
+
+  <div class="subtitle">
+
+    Start customer nurture for
+
+    <strong
+      data-customer-name
+    ></strong>.
+
+  </div>
+
+  <button
+    class="btn btn-primary"
+    onclick="prototypeNotice('Start Nurture')"
+  >
+    Start Campaign
+  </button>
+
+</section>
+
+
+
+<!-- MOBILE JOBS -->
+
+<section
+  id="mobile-jobs"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-profile')"
+  >
+    ← Customer
+  </button>
+
+  <h1>
+    Job History
+  </h1>
+
+  <div class="subtitle">
+
+    Past and upcoming services for
+
+    <strong
+      data-customer-name
+    ></strong>.
+
+  </div>
+
+  <div
+    class="card"
+    data-customer-jobs
+  >
+
+    <div class="job-item">
+
+      <div class="job-detail">
+        Loading upcoming jobs...
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+
+<!-- MOBILE MORE -->
+
+<section
+  id="mobile-more"
+  class="page"
+>
+
+  <h1>
+    More
+  </h1>
+
+  <div class="subtitle">
+    Additional operations tools.
+  </div>
+
+
+  <div class="action-grid">
+
+
+    <div
+      class="action-card"
+      onclick="openQuoteBuilder('mobile')"
+    >
+
+      <div class="action-icon icon-green">
+        $
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Quotes & Estimates
+        </div>
+
+        <div class="action-description">
+          Create and manage customer quotes.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="openQuoteBuilder('mobile')"
+    >
+
+      <div class="action-icon icon-green">
+        ▤
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Invoices
+        </div>
+
+        <div class="action-description">
+          Create a quote, then turn it into an invoice.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="mobileGo('mobile-weather')"
+    >
+
+      <div class="action-icon icon-blue">
+        ☁
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Weather Lookup
+        </div>
+
+        <div class="action-description">
+          Check conditions for a suburb and time.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Automations')"
+    >
+
+      <div class="action-icon icon-green">
+        ⚡
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Automations
+        </div>
+
+        <div class="action-description">
+          Run customer workflows and actions.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Settings')"
+    >
+
+      <div class="action-icon icon-green">
+        ⚙
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Settings
+        </div>
+
+        <div class="action-description">
+          Interface and integration settings.
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+</section>
+
+
+
+<!-- MOBILE WEATHER -->
+
+<section
+  id="mobile-weather"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-more')"
+  >
+    ← More
+  </button>
+
+  <h1>
+    Weather Lookup
+  </h1>
+
+  <div class="subtitle">
+    Check the temperature, wind and rain for a suburb at a specific time.
+  </div>
+
+  <div class="card form-card">
+
+    <div class="field address-autocomplete">
+
+      <label>
+        Suburb
+      </label>
+
+      <input
+        type="text"
+        data-weather-suburb
+        data-suburb-search
+        placeholder="Start typing a QLD suburb..."
+        autocomplete="off"
+      >
+
+      <div
+        class="address-suggestions"
+        data-suburb-suggestions
+        style="display:none;"
+      ></div>
+
+    </div>
+
+    <div class="form-row two">
+
+      <div class="field">
+
+        <label>
+          Date
+        </label>
+
+        <input
+          type="date"
+          data-weather-date
+        >
+
+      </div>
+
+      <div class="field">
+
+        <label>
+          Time
+        </label>
+
+        <input
+          type="time"
+          data-weather-time
+          value="12:00"
+        >
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <button
+    class="btn btn-primary form-submit"
+    onclick="checkWeather(this)"
+  >
+    Check Weather
+  </button>
+
+  <div
+    class="card"
+    data-weather-results
+    style="margin-top:16px; display:none;"
+  ></div>
+
+</section>
+
+
+
+<!-- MOBILE QUOTE -->
+
+<section
+  id="mobile-quote"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-more')"
+  >
+    ← More
+  </button>
+
+  <h1>
+    New Quote
+  </h1>
+
+  <div class="subtitle">
+
+    Build a quick quote for
+
+    <strong
+      data-customer-name
+    ></strong>.
+
+  </div>
+
+  <div class="card form-card">
+
+    <div data-quote-items></div>
+
+    <button
+      type="button"
+      class="btn btn-outline"
+      onclick="addQuoteLineItem(this)"
+    >
+      + Add Item
+    </button>
+
+    <div class="quote-summary">
+
+      <div class="quote-summary-row">
+        <span>Subtotal</span>
+        <span data-quote-subtotal>$0.00</span>
+      </div>
+
+      <div class="quote-summary-row">
+        <span>GST (10%)</span>
+        <span data-quote-gst>$0.00</span>
+      </div>
+
+      <div class="quote-summary-row quote-summary-total">
+        <span>Total</span>
+        <span data-quote-total>$0.00</span>
+      </div>
+
+    </div>
+
+    <div class="field" style="margin-top:16px;">
+      <label>Notes / Terms</label>
+      <textarea data-quote-notes>Quote valid for 30 days.</textarea>
+    </div>
+
+  </div>
+
+  <div class="form-row two" style="margin-top:16px;">
+
+    <button
+      class="btn btn-primary"
+      onclick="sendQuote(this, 'sms')"
+    >
+      Send via SMS
+    </button>
+
+    <button
+      class="btn btn-outline"
+      onclick="sendQuote(this, 'email')"
+    >
+      Send via Email
+    </button>
+
+  </div>
+
+  <div class="customer-meta" style="margin-top:20px; margin-bottom:8px;">
+    Turn this into a payable invoice with an online payment link.
+  </div>
+
+  <div class="form-row two">
+
+    <button
+      class="btn btn-primary"
+      onclick="createInvoice(this, 'email')"
+    >
+      Email Invoice
+    </button>
+
+    <button
+      class="btn btn-outline"
+      onclick="createInvoice(this, 'sms')"
+    >
+      Text Invoice
+    </button>
+
+  </div>
+
+</section>
+
+
+
+<!-- MOBILE NEW CUSTOMER -->
+
+<section
+  id="mobile-new-customer"
+  class="page"
+>
+
+  <button
+    class="back-btn"
+    onclick="mobileGo('mobile-search')"
+  >
+    ← Customers
+  </button>
+
+  <h1>
+    New Customer
+  </h1>
+
+  <div class="subtitle">
+    Create a new customer in your CRM.
+  </div>
+
+
+  <div class="card form-card">
+
+
+    <div class="form-row two">
+
+      <div class="field">
+
+        <label>
+          First Name
+        </label>
+
+        <input
+          type="text"
+          data-new-customer-first-name
+          autocomplete="given-name"
+        >
+
+      </div>
+
+
+      <div class="field">
+
+        <label>
+          Last Name
+        </label>
+
+        <input
+          type="text"
+          data-new-customer-last-name
+          autocomplete="family-name"
+        >
+
+      </div>
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Mobile
+      </label>
+
+      <input
+        type="tel"
+        data-new-customer-phone
+        autocomplete="tel"
+        placeholder="0400 000 000"
+      >
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Email
+      </label>
+
+      <input
+        type="email"
+        data-new-customer-email
+        autocomplete="email"
+        placeholder="customer@example.com"
+      >
+
+    </div>
+
+
+   <div class="field">
+
+  <label>
+    Customer Type
+  </label>
+
+  <select
+    data-new-customer-type
+    required
+  >
+
+    <option value="" selected disabled>
+      Select customer type...
+    </option>
+
+    <option value="Unknown">
+      Unknown
+    </option>
+
+    <option value="Residential">
+      Residential
+    </option>
+
+    <option value="Commercial">
+      Commercial
+    </option>
+
+    <option value="Property Manager">
+      Property Manager
+    </option>
+
+    <option value="Strata">
+      Strata
+    </option>
+
+    <option value="End of Lease">
+      End of Lease
+    </option>
+
+    <option value="Construction /Builder">
+      Construction /Builder
+    </option>
+
+  </select>
+
+</div>
+
+
+    <div class="field address-autocomplete">
+
+      <label>
+        Address
+      </label>
+
+      <input
+        type="text"
+        data-new-customer-address
+        data-address-search
+        placeholder="Start typing an address..."
+        autocomplete="off"
+      >
+
+      <div
+        class="address-suggestions"
+        data-address-suggestions
+        style="display:none;"
+      ></div>
+
+    </div>
+
+
+  </div>
+
+
+  <button
+    class="btn btn-primary form-submit"
+    onclick="createCustomer(this)"
+  >
+    Create Customer
+  </button>
+
+</section>
+
+
+</main>
+
+
+
+<!-- MOBILE NAV -->
+
+<nav class="mobile-nav">
+
+  <button
+    class="nav-btn active"
+    data-mobile-nav="home"
+    onclick="mobileGo('mobile-home')"
+  >
+
+    <span class="nav-icon">
+      ⌂
+    </span>
+
+    Home
+
+  </button>
+
+
+  <button
+    class="nav-btn"
+    data-mobile-nav="customers"
+    onclick="mobileGo('mobile-search')"
+  >
+
+    <span class="nav-icon">
+      ♙
+    </span>
+
+    Customers
+
+  </button>
+
+
+  <button
+    class="nav-btn"
+    data-mobile-nav="jobs"
+    onclick="mobileOpenJobs()"
+  >
+
+    <span class="nav-icon">
+      ▣
+    </span>
+
+    Jobs
+
+  </button>
+
+
+  <button
+    class="nav-btn"
+    data-mobile-nav="reports"
+    onclick="openReports()"
+  >
+
+    <span class="nav-icon">
+      ✎
+    </span>
+
+    Reports
+
+  </button>
+
+
+  <button
+    class="nav-btn"
+    data-mobile-nav="more"
+    onclick="mobileGo('mobile-more')"
+  >
+
+    <span class="nav-icon">
+      ☰
+    </span>
+
+    More
+
+  </button>
+
+</nav>
+
+
+
+<!-- =====================================================
+     DESKTOP
+===================================================== -->
+
+<div class="desktop-layout">
+
+
+<!-- DESKTOP SIDEBAR -->
+
+<aside class="desktop-sidebar">
+
+
+<div class="desktop-sidebar-inner">
+
+
+<!-- DESKTOP NAV -->
+
+<div class="desktop-nav">
+
+
+  <button
+    class="desktop-nav-btn active"
+    data-desktop-nav="home"
+    onclick="desktopGo('home')"
+  >
+
+    <span class="desktop-nav-icon">
+      ⌂
+    </span>
+
+    <span class="desktop-nav-label">
+      Home
+    </span>
+
+  </button>
+
+
+  <button
+    class="desktop-nav-btn"
+    data-desktop-nav="customers"
+    onclick="desktopGo('customers')"
+  >
+
+    <span class="desktop-nav-icon">
+      ♙
+    </span>
+
+    <span class="desktop-nav-label">
+      Customers
+    </span>
+
+  </button>
+
+
+  <button
+    class="desktop-nav-btn"
+    data-desktop-nav="jobs"
+    onclick="desktopGo('jobs')"
+  >
+
+    <span class="desktop-nav-icon">
+      ▣
+    </span>
+
+    <span class="desktop-nav-label">
+      Jobs
+    </span>
+
+  </button>
+
+
+  <button
+    class="desktop-nav-btn"
+    data-desktop-nav="reports"
+    onclick="openReports()"
+  >
+
+    <span class="desktop-nav-icon">
+      ✎
+    </span>
+
+    <span class="desktop-nav-label">
+      Reports
+    </span>
+
+  </button>
+
+
+  <button
+    class="desktop-nav-btn"
+    data-desktop-nav="more"
+    onclick="desktopGo('more')"
+  >
+
+    <span class="desktop-nav-icon">
+      ☰
+    </span>
+
+    <span class="desktop-nav-label">
+      More
+    </span>
+
+  </button>
+
+
+</div>
+
+
+
+<!-- CUSTOMER SEARCH -->
+
+<div class="desktop-customer-search">
+
+
+  <div class="sidebar-eyebrow">
+    CUSTOMERS
+  </div>
+
+
+  <h2 class="sidebar-title">
+    Find a customer
+  </h2>
+
+
+  <p class="sidebar-subtitle">
+    Search your CRM by name, phone or email.
+  </p>
+
+
+  <div class="sidebar-search-wrap">
+
+    <span class="sidebar-search-icon">
+      ⌕
+    </span>
+
+    <input
+      id="desktopSearch"
+      type="search"
+      placeholder="Search customers..."
+      autocomplete="off"
+    >
+
+  </div>
+
+
+  <button
+    class="desktop-new-customer-btn"
+    onclick="desktopPanel('desktop-new-customer')"
+  >
+
+    <span class="new-customer-plus">
+      ＋
+    </span>
+
+    <span>
+      New Customer
+    </span>
+
+  </button>
+
+
+  <div
+    id="desktopResultCount"
+    class="desktop-customer-count"
+  ></div>
+
+
+  <div
+    id="desktopCustomerResults"
+    class="desktop-customer-results"
+  ></div>
+
+
+</div>
+
+
+</div>
+
+
+</aside>
+
+
+
+<!-- DESKTOP WORKSPACE -->
+
+<section class="desktop-workspace">
+
+
+<div class="desktop-content">
+
+
+<div class="desktop-title-row">
+
+  <div>
+
+    <div class="desktop-eyebrow">
+      Customer Workspace
+    </div>
+
+    <h1
+      class="desktop-title"
+      data-customer-name
+    >
+      Operations
+    </h1>
+
+    <div class="desktop-subtitle">
+      Customer details, bookings and automation controls.
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<div class="workspace-grid">
+
+
+<!-- LEFT COLUMN -->
+
+<div>
+
+
+<div class="card desktop-profile">
+
+
+  <div class="profile-heading">
+
+    <div
+      class="avatar"
+      data-customer-initials
+    >
+      O
+    </div>
+
+    <div>
+
+      <div
+        class="profile-name"
+        data-customer-name
+      >
+        No customer selected
+      </div>
+
+      <div class="tags">
+
+        <span class="tag">
+          Customer
+        </span>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="contact-lines">
+
+    <div class="contact-line">
+      <span>☎</span>
+      <span data-customer-phone>
+        No phone
+      </span>
+    </div>
+
+    <div class="contact-line">
+      <span>✉</span>
+      <span data-customer-email>
+        No email
+      </span>
+    </div>
+
+    <div class="contact-line">
+      <span>⌖</span>
+      <span data-customer-address>
+        No address
+      </span>
+    </div>
+
+  </div>
+
+
+</div>
+
+
+
+<div class="card desktop-action-workspace">
+
+
+<!-- DESKTOP HOME -->
+
+<section
+  id="desktop-home"
+  class="desktop-panel active"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <div class="panel-title">
+        Operations
+      </div>
+
+      <div class="customer-meta">
+        Choose what you would like to do.
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="desktop-actions-grid">
+
+
+    <div
+      class="action-card"
+      onclick="desktopGo('customers')"
+    >
+
+      <div class="action-icon icon-green">
+        ♙
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Customers
+        </div>
+
+        <div class="action-description">
+          Search or manage customers.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="desktopPanel('desktop-new-customer')"
+    >
+
+      <div class="action-icon icon-green">
+        ＋
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          New Customer
+        </div>
+
+        <div class="action-description">
+          Add a customer to HighLevel.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="desktopGo('jobs')"
+    >
+
+      <div class="action-icon icon-green">
+        ▣
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Jobs
+        </div>
+
+        <div class="action-description">
+          View service history.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="openReports()"
+    >
+
+      <div class="action-icon icon-green">
+        ✎
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Submit Report
+        </div>
+
+        <div class="action-description">
+          Pest service and termite inspection reports.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="desktopGo('more')"
+    >
+
+      <div class="action-icon icon-green">
+        ☰
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          More
+        </div>
+
+        <div class="action-description">
+          Quotes, invoices and automations.
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+  <div
+    class="section-heading"
+    style="margin-top:24px;"
+  >
+    Upcoming Jobs
+  </div>
+
+  <div
+    class="card"
+    data-home-upcoming-jobs
+  >
+
+    <div class="job-item">
+
+      <div class="job-detail">
+        Loading upcoming jobs...
+      </div>
+
+    </div>
+
+  </div>
+
+  <button
+    class="btn btn-secondary"
+    style="margin-top:12px;"
+    onclick="desktopOpenAllJobs()"
+  >
+    View All Jobs
+  </button>
+
+</section>
+
+
+
+<!-- DESKTOP CUSTOMER ACTIONS -->
+
+<section
+  id="desktop-default"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <div class="panel-title">
+        What would you like to do?
+      </div>
+
+      <div class="customer-meta">
+        Choose an action for this customer.
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="desktop-actions-grid">
+
+
+    <div
+      class="action-card"
+      onclick="desktopPanel('desktop-booking')"
+    >
+
+      <div class="action-icon icon-green">
+        ▣
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Create Booking
+        </div>
+
+        <div class="action-description">
+          Schedule a new service.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="openQuoteBuilder('desktop')"
+    >
+
+      <div class="action-icon icon-green">
+        $
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Create Quote
+        </div>
+
+        <div class="action-description">
+          Build and send a quick quote.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Complete Service')"
+    >
+
+      <div class="action-icon icon-green">
+        ✓
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Complete Service
+        </div>
+
+        <div class="action-description">
+          Record service completion.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Start Nurture')"
+    >
+
+      <div class="action-icon icon-purple">
+        ➤
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Start Nurture
+        </div>
+
+        <div class="action-description">
+          Start an approved nurture workflow.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Request Review')"
+    >
+
+      <div class="action-icon icon-yellow">
+        ★
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Request Review
+        </div>
+
+        <div class="action-description">
+          Trigger a Google review request.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Pre-Service Advice')"
+    >
+
+      <div class="action-icon icon-blue">
+        ▣
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Pre-Service Advice
+        </div>
+
+        <div class="action-description">
+          Send service preparation information.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="desktopPanel('desktop-jobs'); loadCustomerJobs();"
+    >
+
+      <div class="action-icon icon-green">
+        ☷
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Job History
+        </div>
+
+        <div class="action-description">
+          View past and upcoming jobs.
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+</section>
+
+
+
+<!-- DESKTOP BOOKING -->
+
+<section
+  id="desktop-booking"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <div class="panel-title">
+        Create Booking
+      </div>
+
+      <div class="customer-meta">
+
+        Schedule a service for
+
+        <span
+          data-customer-name
+        ></span>.
+
+      </div>
+
+    </div>
+
+
+    <button
+      class="panel-close"
+      onclick="desktopPanel('desktop-default')"
+    >
+      ×
+    </button>
+
+  </div>
+
+
+  <div class="form-row two">
+
+    <div class="field">
+
+      <label>
+        Service Type
+      </label>
+
+      <select data-booking-service>
+        <option value="annual-pest">Residential Pest Control</option>
+        <option value="commercial-pest">Commercial Pest Management</option>
+        <option value="rodent-control">Rodent Control</option>
+        <option value="end-of-lease">End of Lease Pest Control</option>
+        <option value="termite-inspection">Termite Inspection</option>
+        <option value="termite-management">Termite Management</option>
+        <option value="termite-active">Termite Active Treatment</option>
+        <option value="protection-plan">Protection Plan</option>
+        <option value="mosquito-management">Mosquito Management</option>
+        <option value="flea-treatment">Flea Treatment</option>
+      </select>
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Property Size
+      </label>
+
+      <select data-property-size>
+
+        <option>
+          Compact Property
+        </option>
+
+        <option selected>
+          Standard Property
+        </option>
+
+        <option>
+          Large Property
+        </option>
+
+        <option>
+          Not Applicable
+        </option>
+
+      </select>
+
+    </div>
+
+  </div>
+
+
+  <div class="form-row two">
+
+    <div class="field">
+
+   <label>
+  Date
+</label>
+
+<input
+  type="date"
+  data-booking-date
+>
+
+    </div>
+
+
+    <div class="field">
+
+    <label>
+  Time
+</label>
+
+<select
+  data-booking-time
+  disabled
+>
+  <option value="">
+    Select a date first
+  </option>
+</select>
+
+    </div>
+
+  </div>
+
+
+  <div class="form-row two">
+
+    <div class="field">
+
+      <label>
+        Technician
+      </label>
+
+      <select>
+
+        <option>
+          Michael
+        </option>
+
+        <option>
+          Assign Automatically
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <div class="field">
+
+      <label>
+        Price
+      </label>
+
+     <input
+  type="number"
+  data-booking-price
+  placeholder="249.00"
+  min="0"
+  step="0.01"
+>
+
+    </div>
+
+  </div>
+
+
+  <div class="field address-autocomplete">
+
+    <label>
+      Service Address
+    </label>
+
+    <input
+      type="text"
+      data-booking-address
+      data-address-search
+      placeholder="Start typing an address..."
+      autocomplete="off"
+    >
+
+    <div
+      class="address-suggestions"
+      data-address-suggestions
+      style="display:none;"
+    ></div>
+
+  </div>
+
+
+  <div class="field">
+
+    <label>
+      Internal Notes
+    </label>
+
+   <textarea
+  data-booking-notes
+  placeholder="Access information, pets, customer requests..."
+></textarea>
+
+  </div>
+
+
+ <button
+  class="btn btn-primary"
+  data-create-booking
+  onclick="createBooking(this)"
+>
+  Create Booking
+</button>
+
+</section>
+
+<!-- DESKTOP JOB DETAILS -->
+
+<section
+  id="desktop-job-details"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <div class="panel-title">
+        Job Details
+      </div>
+
+      <div class="customer-meta">
+        View and manage this booking.
+      </div>
+
+    </div>
+
+    <button
+      class="panel-close"
+      onclick="desktopPanel('desktop-home')"
+    >
+      ×
+    </button>
+
+  </div>
+
+
+  <div class="card">
+
+    <div class="job-top">
+
+      <div
+        class="job-date"
+        data-job-date
+      >
+        Booking date
+      </div>
+
+      <div
+        class="status"
+        data-job-status
+      >
+        Confirmed
+      </div>
+
+    </div>
+
+
+    <h2
+      data-job-customer-name
+    >
+      Customer
+    </h2>
+
+
+    <div class="customer-meta">
+
+      <div data-job-service>
+        Service
+      </div>
+
+      <div data-job-time>
+        Booking time
+      </div>
+
+      <div data-job-address>
+        Service address
+      </div>
+
+      <div data-job-phone>
+        Phone
+      </div>
+
+      <div data-job-email>
+        Email
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="form-row two">
+
+    <button
+      class="btn btn-secondary"
+      onclick="callSelectedJobCustomer()"
+    >
+      Call Customer
+    </button>
+
+    <button
+      class="btn btn-secondary"
+      onclick="messageSelectedJobCustomer()"
+    >
+      Send Message
+    </button>
+
+  </div>
+
+
+  <div class="form-row two">
+
+    <button
+      class="btn btn-secondary"
+      onclick="openSelectedJobCustomer()"
+    >
+      Open Customer
+    </button>
+
+    <button
+      class="btn btn-primary"
+      onclick="completeSelectedJob()"
+    >
+      Complete Service
+    </button>
+
+  </div>
+
+</section>
+
+<!-- DESKTOP COMPLETE SERVICE -->
+
+<section id="desktop-complete" class="desktop-panel">
+  <div class="panel-header">
+    <div>
+      <div class="panel-title">Complete Service</div>
+      <div class="customer-meta">Confirm the service details and follow-up.</div>
+    </div>
+    <button class="panel-close" onclick="desktopPanel('desktop-job-details')">×</button>
+  </div>
+
+  <div class="card form-card">
+    <div class="form-row two">
+      <div class="field">
+        <label>Completed Service</label>
+        <select data-completion-service></select>
+      </div>
+      <div class="field">
+        <label>Completion Date</label>
+        <input type="date" data-completion-date>
+      </div>
+    </div>
+
+    <div class="form-row two">
+      <div class="field">
+        <label>Next Service Due</label>
+        <select data-next-service-choice></select>
+      </div>
+      <div class="field" data-custom-next-date-wrap style="display:none;">
+        <label>Custom Next-Service Date</label>
+        <input type="date" data-custom-next-date>
+      </div>
+    </div>
+
+    <div class="customer-meta">
+      GHL will automatically check and start the correct follow-up automation.
+    </div>
+  </div>
+
+  <button class="btn btn-primary form-submit" onclick="submitServiceCompletion(this)">
+    Complete Service
+  </button>
+</section>
+
+<!-- DESKTOP JOBS -->
+
+<section
+  id="desktop-jobs"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div class="panel-title">
+      Job History
+    </div>
+
+    <button
+      class="panel-close"
+      onclick="desktopPanel('desktop-default')"
+    >
+      ×
+    </button>
+
+  </div>
+
+
+  <div
+    class="card"
+    data-customer-jobs
+  >
+
+    <div class="job-item">
+
+      <div class="job-detail">
+        Loading upcoming jobs...
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+
+<!-- DESKTOP NEW CUSTOMER -->
+
+<!-- DESKTOP NEW CUSTOMER -->
+
+<section
+  id="desktop-new-customer"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div class="panel-title">
+      Create New Customer
+    </div>
+
+    <button
+      class="panel-close"
+      onclick="desktopPanel('desktop-default')"
+    >
+      ×
+    </button>
+
+  </div>
+
+
+  <div class="card form-card">
+
+
+    <!-- FIRST NAME / LAST NAME -->
+
+    <div class="form-row two">
+
+      <div class="field">
+
+        <label>
+          First Name
+        </label>
+
+        <input
+          type="text"
+          data-new-customer-first-name
+          autocomplete="given-name"
+        >
+
+      </div>
+
+
+      <div class="field">
+
+        <label>
+          Last Name
+        </label>
+
+        <input
+          type="text"
+          data-new-customer-last-name
+          autocomplete="family-name"
+        >
+
+      </div>
+
+    </div>
+
+
+    <!-- MOBILE / EMAIL -->
+
+    <div class="form-row two">
+
+      <div class="field">
+
+        <label>
+          Mobile
+        </label>
+
+        <input
+          type="tel"
+          data-new-customer-phone
+          autocomplete="tel"
+          placeholder="0400 000 000"
+        >
+
+      </div>
+
+
+      <div class="field">
+
+        <label>
+          Email
+        </label>
+
+        <input
+          type="email"
+          data-new-customer-email
+          autocomplete="email"
+          placeholder="customer@example.com"
+        >
+
+      </div>
+
+    </div>
+
+
+    <!-- CUSTOMER TYPE -->
+
+    <div class="field">
+
+      <label>
+        Customer Type
+      </label>
+
+      <select
+        data-new-customer-type
+        required
+      >
+
+        <option value="" selected disabled>
+          Select customer type...
+        </option>
+
+        <option value="Unknown">
+          Unknown
+        </option>
+
+        <option value="Residential">
+          Residential
+        </option>
+
+        <option value="Commercial">
+          Commercial
+        </option>
+
+        <option value="Property Manager">
+          Property Manager
+        </option>
+
+        <option value="Strata">
+          Strata
+        </option>
+
+        <option value="End of Lease">
+          End of Lease
+        </option>
+
+        <option value="Construction /Builder">
+          Construction /Builder
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <!-- ADDRESS -->
+
+    <div class="field address-autocomplete">
+
+      <label>
+        Address
+      </label>
+
+      <input
+        type="text"
+        data-new-customer-address
+        data-address-search
+        placeholder="Start typing an address..."
+        autocomplete="off"
+      >
+
+      <div
+        class="address-suggestions"
+        data-address-suggestions
+        style="display:none;"
+      ></div>
+
+    </div>
+
+
+    <!-- CREATE CUSTOMER -->
+
+    <button
+      class="btn btn-primary"
+      onclick="createCustomer(this)"
+    >
+      Create Customer
+    </button>
+
+
+  </div>
+
+</section>
+
+
+<!-- DESKTOP WEATHER -->
+
+<section
+  id="desktop-weather"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <div class="panel-title">
+        Weather Lookup
+      </div>
+
+      <div class="customer-meta">
+        Check conditions for a suburb and time.
+      </div>
+
+    </div>
+
+    <button
+      class="panel-close"
+      onclick="desktopPanel('desktop-more')"
+    >
+      ×
+    </button>
+
+  </div>
+
+
+  <div class="card form-card">
+
+    <div class="field address-autocomplete">
+
+      <label>
+        Suburb
+      </label>
+
+      <input
+        type="text"
+        data-weather-suburb
+        data-suburb-search
+        placeholder="Start typing a QLD suburb..."
+        autocomplete="off"
+      >
+
+      <div
+        class="address-suggestions"
+        data-suburb-suggestions
+        style="display:none;"
+      ></div>
+
+    </div>
+
+    <div class="form-row two">
+
+      <div class="field">
+
+        <label>
+          Date
+        </label>
+
+        <input
+          type="date"
+          data-weather-date
+        >
+
+      </div>
+
+      <div class="field">
+
+        <label>
+          Time
+        </label>
+
+        <input
+          type="time"
+          data-weather-time
+          value="12:00"
+        >
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <button
+    class="btn btn-primary"
+    onclick="checkWeather(this)"
+  >
+    Check Weather
+  </button>
+
+  <div
+    class="card"
+    data-weather-results
+    style="margin-top:16px; display:none;"
+  ></div>
+
+</section>
+
+
+
+<!-- DESKTOP QUOTE -->
+
+<section
+  id="desktop-quote"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <div class="panel-title">
+        New Quote
+      </div>
+
+      <div class="customer-meta">
+
+        Build a quick quote for
+
+        <span
+          data-customer-name
+        ></span>.
+
+      </div>
+
+    </div>
+
+    <button
+      class="panel-close"
+      onclick="desktopPanel('desktop-default')"
+    >
+      ×
+    </button>
+
+  </div>
+
+  <div class="card form-card">
+
+    <div data-quote-items></div>
+
+    <button
+      type="button"
+      class="btn btn-outline"
+      onclick="addQuoteLineItem(this)"
+    >
+      + Add Item
+    </button>
+
+    <div class="quote-summary">
+
+      <div class="quote-summary-row">
+        <span>Subtotal</span>
+        <span data-quote-subtotal>$0.00</span>
+      </div>
+
+      <div class="quote-summary-row">
+        <span>GST (10%)</span>
+        <span data-quote-gst>$0.00</span>
+      </div>
+
+      <div class="quote-summary-row quote-summary-total">
+        <span>Total</span>
+        <span data-quote-total>$0.00</span>
+      </div>
+
+    </div>
+
+    <div class="field" style="margin-top:16px;">
+      <label>Notes / Terms</label>
+      <textarea data-quote-notes>Quote valid for 30 days.</textarea>
+    </div>
+
+  </div>
+
+  <div class="form-row two" style="margin-top:16px;">
+
+    <button
+      class="btn btn-primary"
+      onclick="sendQuote(this, 'sms')"
+    >
+      Send via SMS
+    </button>
+
+    <button
+      class="btn btn-outline"
+      onclick="sendQuote(this, 'email')"
+    >
+      Send via Email
+    </button>
+
+  </div>
+
+  <div class="customer-meta" style="margin-top:20px; margin-bottom:8px;">
+    Turn this into a payable invoice with an online payment link.
+  </div>
+
+  <div class="form-row two">
+
+    <button
+      class="btn btn-primary"
+      onclick="createInvoice(this, 'email')"
+    >
+      Email Invoice
+    </button>
+
+    <button
+      class="btn btn-outline"
+      onclick="createInvoice(this, 'sms')"
+    >
+      Text Invoice
+    </button>
+
+  </div>
+
+</section>
+
+
+
+<!-- DESKTOP MORE -->
+
+<section
+  id="desktop-more"
+  class="desktop-panel"
+>
+
+  <div class="panel-header">
+
+    <div>
+
+      <div class="panel-title">
+        More
+      </div>
+
+      <div class="customer-meta">
+        Additional operations tools.
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="desktop-actions-grid">
+
+
+    <div
+      class="action-card"
+      onclick="openQuoteBuilder('desktop')"
+    >
+
+      <div class="action-icon icon-green">
+        $
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Quotes & Estimates
+        </div>
+
+        <div class="action-description">
+          Create and manage customer quotes.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="openQuoteBuilder('desktop')"
+    >
+
+      <div class="action-icon icon-green">
+        ▤
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Invoices
+        </div>
+
+        <div class="action-description">
+          Create a quote, then turn it into an invoice.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="desktopPanel('desktop-weather')"
+    >
+
+      <div class="action-icon icon-blue">
+        ☁
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Weather Lookup
+        </div>
+
+        <div class="action-description">
+          Check conditions for a suburb and time.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Automations')"
+    >
+
+      <div class="action-icon icon-green">
+        ⚡
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Automations
+        </div>
+
+        <div class="action-description">
+          Run customer workflows and actions.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div
+      class="action-card"
+      onclick="prototypeNotice('Settings')"
+    >
+
+      <div class="action-icon icon-green">
+        ⚙
+      </div>
+
+      <div class="action-copy">
+
+        <div class="action-title">
+          Settings
+        </div>
+
+        <div class="action-description">
+          Interface and integration settings.
+        </div>
+
+      </div>
+
+    </div>
+
+
+  </div>
+
+</section>
+
+
+</div>
+
+
+</div>
+
+
+
+<!-- RIGHT SUMMARY -->
+
+<aside>
+
+
+<div class="card form-card">
+
+
+  <div class="customer-name">
+    Customer Summary
+  </div>
+
+
+  <div
+    class="service-summary"
+    style="display:block;"
+  >
+
+
+    <div
+      style="margin-bottom:14px;"
+    >
+
+      <div class="summary-label">
+        Customer Type
+      </div>
+
+      <div
+        class="summary-value"
+        data-customer-type
+      >
+        Not set
+      </div>
+
+    </div>
+
+
+    <div
+      style="margin-bottom:14px;"
+    >
+
+      <div class="summary-label">
+        Last Service
+      </div>
+
+      <div class="summary-value">
+
+        <span
+          data-last-service-type
+        >
+          Not set
+        </span>
+
+        ·
+
+        <span
+          data-last-service-date
+        >
+          Not set
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <div
+      style="margin-bottom:14px;"
+    >
+
+      <div class="summary-label">
+        Next Service Due
+      </div>
+
+      <div
+        class="summary-value"
+        data-next-service-due
+      >
+        Not set
+      </div>
+
+    </div>
+
+
+    <div
+      style="margin-bottom:14px;"
+    >
+
+      <div class="summary-label">
+        Marketing
+      </div>
+
+      <div class="summary-value">
+
+        Consent:
+
+        <span
+          data-marketing-consent
+        >
+          Not set
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <div>
+
+      <div class="summary-label">
+        Google Review
+      </div>
+
+      <div
+        class="summary-value"
+        data-google-review-status
+      >
+        Not set
+      </div>
+
+    </div>
+
+
+  </div>
+
+
+</div>
+
+
+</aside>
+
+
+</div>
+
+
+</div>
+
+
+</section>
+
+
+</div>
+
+
+</div>
+
+
+
+<script>
+
+
+/* =====================================================
+   STATE
+===================================================== */
+
+let customers = [];
+
+let selectedCustomer = null;
+
+let upcomingJobsById = {};
+
+let selectedJob = null;
+
+let searchTimer = null;
+
+let addressSearchTimer = null;
+
+
+
+/* =====================================================
+   CUSTOMER RESULTS
+===================================================== */
+
+function renderCustomerResults(
+  list,
+  targetId,
+  countId,
+  desktop
+) {
+
+  const container =
+    document.getElementById(
+      targetId
+    );
+
+  const count =
+    document.getElementById(
+      countId
+    );
+
+
+  if (!container || !count) {
+    return;
+  }
+
+
+  container.innerHTML = "";
+
+
+  if (!list.length) {
+
+    count.textContent =
+      "0 customers";
+
+    return;
+
+  }
+
+
+  count.textContent =
+    list.length +
+    (
+      list.length === 1
+        ? " customer"
+        : " customers"
+    );
+
+
+  list.forEach(function(customer) {
+
+
+    const element =
+      document.createElement(
+        "div"
+      );
+
+
+    element.className =
+      "card customer-result" +
+      (
+        desktop &&
+        selectedCustomer &&
+        selectedCustomer.id ===
+          customer.id
+
+          ? " selected"
+
+          : ""
+      );
+
+
+    element.innerHTML =
+
+      '<div class="avatar">' +
+
+        escapeHtml(
+          customer.initials || "?"
+        ) +
+
+      '</div>' +
+
+
+      '<div class="customer-main">' +
+
+        '<div class="customer-name">' +
+
+          escapeHtml(
+            customer.name ||
+            "Unnamed Contact"
+          ) +
+
+        '</div>' +
+
+
+        '<div class="customer-meta">' +
+
+          escapeHtml(
+            customer.phone ||
+            "No phone"
+          ) +
+
+          '<br>' +
+
+          escapeHtml(
+            customer.email ||
+            "No email"
+          ) +
+
+        '</div>' +
+
+      '</div>' +
+
+
+      '<div class="chevron">' +
+        '›' +
+      '</div>';
+
+
+    element.onclick =
+      function() {
+
+        selectCustomer(
+          customer
+        );
+
+
+        if (!desktop) {
+
+          mobileGo(
+            "mobile-profile"
+          );
+
+        }
+
+      };
+
+
+    container.appendChild(
+      element
+    );
+
+  });
+
+}
+
+
+
+/* =====================================================
+   SELECT CUSTOMER
+===================================================== */
+
+function selectCustomer(customer) {
+
+  if (!customer) {
+    return;
+  }
+
+
+  selectedCustomer =
+    customer;
+
+
+  document
+    .querySelectorAll(
+      "[data-customer-name]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.name || "";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-customer-first-name]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.firstName || "";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-customer-initials]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.initials || "?";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-customer-phone]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.phone ||
+        "No phone";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-customer-email]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.email ||
+        "No email";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-customer-address]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.address ||
+        "No address";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-customer-type]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.customerType ||
+        "Not set";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-last-service-type]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.lastServiceType ||
+        "Not set";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-last-service-date]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        formatDate(
+          customer.lastServiceDate
+        );
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-next-service-due]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        formatDate(
+          customer.nextServiceDue
+        );
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-marketing-consent]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.marketingConsent ||
+        "Not set";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-google-review-status]"
+    )
+    .forEach(function(element) {
+
+      element.textContent =
+        customer.googleReviewStatus ||
+        "Not set";
+
+    });
+
+
+  document
+    .querySelectorAll(
+      "[data-booking-address]"
+    )
+    .forEach(function(element) {
+
+      element.value =
+        customer.address || "";
+
+    });
+
+
+  renderCustomerResults(
+    customers,
+    "mobileCustomerResults",
+    "mobileResultCount",
+    false
+  );
+
+
+  renderCustomerResults(
+    customers,
+    "desktopCustomerResults",
+    "desktopResultCount",
+    true
+  );
+
+
+  desktopPanel(
+    "desktop-default"
+  );
+
+
+  updateDesktopNav(
+    "customers"
+  );
+
+}
+
+
+
+/* =====================================================
+   MOBILE NAVIGATION
+===================================================== */
+
+function mobileGo(pageId) {
+
+
+  document
+    .querySelectorAll(
+      ".mobile-main .page"
+    )
+    .forEach(function(page) {
+
+      page.classList.remove(
+        "active"
+      );
+
+    });
+
+
+  const target =
+    document.getElementById(
+      pageId
+    );
+
+
+  if (target) {
+
+    target.classList.add(
+      "active"
+    );
+
+  }
+
+
+  updateMobileNav(
+    pageId
+  );
+
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+}
+
+
+
+function updateMobileNav(pageId) {
+
+
+  let activeNav =
+    "customers";
+
+
+  if (
+    pageId ===
+    "mobile-home"
+  ) {
+
+    activeNav =
+      "home";
+
+  }
+
+
+  else if (
+    pageId ===
+    "mobile-jobs"
+  ) {
+
+    activeNav =
+      "jobs";
+
+  }
+
+
+  else if (
+    pageId ===
+    "mobile-more"
+  ) {
+
+    activeNav =
+      "more";
+
+  }
+
+
+  document
+    .querySelectorAll(
+      "[data-mobile-nav]"
+    )
+    .forEach(function(button) {
+
+      button
+        .classList
+        .toggle(
+          "active",
+          button.dataset.mobileNav ===
+            activeNav
+        );
+
+    });
+
+}
+
+
+
+function mobileOpenJobs() {
+
+  if (selectedCustomer) {
+
+       mobileGo(
+      "mobile-jobs"
+    );
+
+    loadCustomerJobs();
+
+  }
+
+  else {
+
+    mobileGo(
+      "mobile-search"
+    );
+
+  }
+
+}
+
+
+
+/* =====================================================
+   DESKTOP NAVIGATION
+===================================================== */
+
+function updateDesktopNav(
+  section
+) {
+
+  document
+    .querySelectorAll(
+      "[data-desktop-nav]"
+    )
+    .forEach(function(button) {
+
+      button
+        .classList
+        .toggle(
+          "active",
+          button.dataset.desktopNav ===
+            section
+        );
+
+    });
+
+}
+
+
+
+function desktopGo(section) {
+
+
+  updateDesktopNav(
+    section
+  );
+
+
+  if (
+    section ===
+    "home"
+  ) {
+
+    desktopPanel(
+      "desktop-home"
+    );
+
+    return;
+
+  }
+
+
+  if (
+    section ===
+    "customers"
+  ) {
+
+    if (selectedCustomer) {
+
+      desktopPanel(
+        "desktop-default"
+      );
+
+    }
+
+    else {
+
+      desktopPanel(
+        "desktop-home"
+      );
+
+    }
+
+
+    const search =
+      document.getElementById(
+        "desktopSearch"
+      );
+
+
+    if (search) {
+
+      search.focus();
+
+    }
+
+
+    return;
+
+  }
+
+
+  if (
+    section ===
+    "jobs"
+  ) {
+
+    if (selectedCustomer) {
+
+            desktopPanel(
+        "desktop-jobs"
+      );
+
+      loadCustomerJobs();
+
+    }
+
+    else {
+
+      desktopPanel(
+        "desktop-home"
+      );
+
+    }
+
+
+    return;
+
+  }
+
+
+  if (
+    section ===
+    "more"
+  ) {
+
+    desktopPanel(
+      "desktop-more"
+    );
+
+    return;
+
+  }
+
+}
+
+
+
+function desktopPanel(panelId) {
+
+
+  document
+    .querySelectorAll(
+      ".desktop-panel"
+    )
+    .forEach(function(panel) {
+
+      panel
+        .classList
+        .remove(
+          "active"
+        );
+
+    });
+
+
+  const target =
+    document.getElementById(
+      panelId
+    );
+
+
+  if (target) {
+
+    target
+      .classList
+      .add(
+        "active"
+      );
+
+  }
+
+}
+
+
+
+/* =====================================================
+   CUSTOMER SEARCH
+===================================================== */
+
+async function searchCustomers(
+  query
+) {
+
+
+  const value =
+    query.trim();
+
+
+  if (
+    value.length < 2
+  ) {
+
+    customers = [];
+
+
+    renderCustomerResults(
+      customers,
+      "mobileCustomerResults",
+      "mobileResultCount",
+      false
+    );
+
+
+    renderCustomerResults(
+      customers,
+      "desktopCustomerResults",
+      "desktopResultCount",
+      true
+    );
+
+
+    return;
+
+  }
+
+
+  setSearchLoading(
+    true
+  );
+
+
+  try {
+
+
+    const response =
+      await fetch(
+
+        "/api/customers/search?q=" +
+
+        encodeURIComponent(
+          value
+        )
+
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      !response.ok ||
+      !data.success
+    ) {
+
+      throw new Error(
+        "Customer search failed"
+      );
+
+    }
+
+
+    customers =
+      data.contacts || [];
+
+
+    renderCustomerResults(
+      customers,
+      "mobileCustomerResults",
+      "mobileResultCount",
+      false
+    );
+
+
+    renderCustomerResults(
+      customers,
+      "desktopCustomerResults",
+      "desktopResultCount",
+      true
+    );
+
+
+  } catch (error) {
+
+
+    console.error(
+      error
+    );
+
+
+    customers = [];
+
+
+    const mobileCount =
+      document.getElementById(
+        "mobileResultCount"
+      );
+
+
+    const desktopCount =
+      document.getElementById(
+        "desktopResultCount"
+      );
+
+
+    if (mobileCount) {
+
+      mobileCount.textContent =
+        "Search unavailable";
+
+    }
+
+
+    if (desktopCount) {
+
+      desktopCount.textContent =
+        "Search unavailable";
+
+    }
+
+
+  }
+
+  finally {
+
+    setSearchLoading(
+      false
+    );
+
+  }
+
+}
+
+
+
+function debounceSearch(
+  value
+) {
+
+  clearTimeout(
+    searchTimer
+  );
+
+
+  searchTimer =
+    setTimeout(
+      function() {
+
+        searchCustomers(
+          value
+        );
+
+      },
+      350
+    );
+
+}
+
+
+
+function setSearchLoading(
+  isLoading
+) {
+
+
+  if (!isLoading) {
+    return;
+  }
+
+
+  const mobileCount =
+    document.getElementById(
+      "mobileResultCount"
+    );
+
+
+  const desktopCount =
+    document.getElementById(
+      "desktopResultCount"
+    );
+
+
+  if (mobileCount) {
+
+    mobileCount.textContent =
+      "Searching...";
+
+  }
+
+
+  if (desktopCount) {
+
+    desktopCount.textContent =
+      "Searching...";
+
+  }
+
+}
+
+
+
+/* =====================================================
+   UTILITIES
+===================================================== */
+
+function formatDate(value) {
+
+
+  if (!value) {
+
+    return "Not set";
+
+  }
+
+
+  const date =
+    new Date(value);
+
+
+  if (
+    isNaN(
+      date.getTime()
+    )
+  ) {
+
+    return value;
+
+  }
+
+
+  return new Intl.DateTimeFormat(
+    "en-AU",
+    {
+
+      day:
+        "numeric",
+
+      month:
+        "short",
+
+      year:
+        "numeric",
+
+      timeZone:
+        "Australia/Brisbane"
+
+    }
+
+  ).format(
+    date
+  );
+
+}
+
+
+
+function escapeHtml(value) {
+
+  return String(
+    value ?? ""
+  )
+
+    .replace(
+      /&/g,
+      "&amp;"
+    )
+
+    .replace(
+      /</g,
+      "&lt;"
+    )
+
+    .replace(
+      />/g,
+      "&gt;"
+    )
+
+    .replace(
+      /"/g,
+      "&quot;"
+    )
+
+    .replace(
+      /'/g,
+      "&#039;"
+    );
+
+}
+
+async function createCustomer(button) {
+
+  const section =
+    button.closest("section");
+
+  if (!section) {
+    return;
+  }
+
+
+  const firstNameInput =
+    section.querySelector(
+      "[data-new-customer-first-name]"
+    );
+
+  const lastNameInput =
+    section.querySelector(
+      "[data-new-customer-last-name]"
+    );
+
+  const phoneInput =
+    section.querySelector(
+      "[data-new-customer-phone]"
+    );
+
+  const emailInput =
+    section.querySelector(
+      "[data-new-customer-email]"
+    );
+
+  const customerTypeInput =
+    section.querySelector(
+      "[data-new-customer-type]"
+    );
+
+  const addressInput =
+    section.querySelector(
+      "[data-new-customer-address]"
+    );
+
+
+  const firstName =
+    firstNameInput
+      ? firstNameInput.value.trim()
+      : "";
+
+  const lastName =
+    lastNameInput
+      ? lastNameInput.value.trim()
+      : "";
+
+  const phone =
+    phoneInput
+      ? phoneInput.value.trim()
+      : "";
+
+  const email =
+    emailInput
+      ? emailInput.value.trim()
+      : "";
+
+  const customerType =
+    customerTypeInput
+      ? customerTypeInput.value
+      : "";
+
+
+  if (!firstName && !lastName) {
+
+    alert(
+      "Please enter the customer's name."
+    );
+
+    return;
+  }
+
+
+  if (!customerType) {
+
+    alert(
+      "Please select a Customer Type."
+    );
+
+    return;
+  }
+
+
+  const address = {
+
+    fullAddress:
+      addressInput
+        ? addressInput.value
+        : "",
+
+    streetNumber:
+      addressInput
+        ? addressInput.dataset.streetNumber || ""
+        : "",
+
+    street:
+      addressInput
+        ? addressInput.dataset.street || ""
+        : "",
+
+    suburb:
+      addressInput
+        ? addressInput.dataset.suburb || ""
+        : "",
+
+    state:
+      addressInput
+        ? addressInput.dataset.state || ""
+        : "",
+
+    postcode:
+      addressInput
+        ? addressInput.dataset.postcode || ""
+        : ""
+
+  };
+
+
+  address.streetAddress =
+    [
+      address.streetNumber,
+      address.street
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+  if (!address.streetAddress && address.fullAddress) {
+
+    address.streetAddress =
+      address.fullAddress;
+
+  }
+
+
+  const originalText =
+    button.textContent;
+
+
+  button.disabled = true;
+
+  button.textContent =
+    "Creating Customer...";
+
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/customers/create",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json"
+          },
+          body: JSON.stringify({
+
+            firstName:
+              firstName,
+
+            lastName:
+              lastName,
+
+            phone:
+              phone,
+
+            email:
+              email,
+
+            customerType:
+              customerType,
+
+            address:
+              address
+
+          })
+        }
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      !response.ok ||
+      !data.success
+    ) {
+
+      throw new Error(
+        data.error ||
+        "Customer creation failed."
+      );
+
+    }
+
+
+    alert(
+      "Customer created successfully."
+    );
+
+
+    section
+      .querySelectorAll(
+        "input"
+      )
+      .forEach(function(input) {
+
+        input.value = "";
+
+      });
+
+
+    section
+      .querySelectorAll(
+        "[data-new-customer-type]"
+      )
+      .forEach(function(select) {
+
+        select.value = "";
+
+      });
+
+
+    if (data.contact) {
+
+      selectedCustomer = {
+
+        id:
+          data.contact.id || "",
+
+        firstName:
+          data.contact.firstName ||
+          firstName,
+
+        lastName:
+          data.contact.lastName ||
+          lastName,
+
+        name:
+          data.contact.name ||
+          [firstName, lastName]
+            .filter(Boolean)
+            .join(" "),
+
+        initials:
+          [
+            firstName,
+            lastName
+          ]
+            .filter(Boolean)
+            .map(function(value) {
+
+              return value
+                .charAt(0)
+                .toUpperCase();
+
+            })
+            .join("")
+            .slice(0, 2),
+
+        phone:
+          data.contact.phone ||
+          phone,
+
+        email:
+          data.contact.email ||
+          email,
+
+        address:
+          address.fullAddress || "",
+
+        customerType:
+          customerType,
+
+        lastServiceType:
+          "",
+
+        lastServiceDate:
+          "",
+
+        nextServiceDue:
+          "",
+
+        marketingConsent:
+          "",
+
+        googleReviewStatus:
+          ""
+
+      };
+
+
+      selectCustomer(
+        selectedCustomer
+      );
+
+
+      if (
+        window.innerWidth < 1050
+      ) {
+
+        mobileGo(
+          "mobile-profile"
+        );
+
+      }
+
+    }
+
+  } catch (error) {
+
+    console.error(
+      error
+    );
+
+    alert(
+      error.message ||
+      "Unable to create customer."
+    );
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent =
+      originalText;
+
+  }
+
+}
+
+function prototypeNotice(action) {
+
+  alert(
+
+    action +
+
+    "\n\n" +
+
+    "This button is currently in prototype mode. " +
+
+    "We will connect it to HighLevel after the interface is finalised."
+
+  );
+
+}
+
+
+
+/* =====================================================
+   BOOKING ADDRESS
+===================================================== */
+
+function getBookingAddress() {
+
+
+  const input =
+    document.querySelector(
+      "[data-booking-address]"
+    );
+
+
+  if (!input) {
+
+    return null;
+
+  }
+
+
+  return {
+
+    fullAddress:
+      input.value || "",
+
+    streetNumber:
+      input.dataset.streetNumber || "",
+
+    street:
+      input.dataset.street || "",
+
+    suburb:
+      input.dataset.suburb || "",
+
+    state:
+      input.dataset.state || "",
+
+    postcode:
+      input.dataset.postcode || "",
+
+    latitude:
+      input.dataset.latitude || "",
+
+    longitude:
+      input.dataset.longitude || ""
+
+  };
+
+}
+
+
+
+/* =====================================================
+   ADDRESS AUTOCOMPLETE
+===================================================== */
+
+document
+  .querySelectorAll(
+    "[data-address-search]"
+  )
+  .forEach(function(input) {
+
+
+    const wrapper =
+      input.closest(
+        ".address-autocomplete"
+      );
+
+
+    const suggestions =
+      wrapper.querySelector(
+        "[data-address-suggestions]"
+      );
+
+
+    input.addEventListener(
+      "input",
+      function() {
+
+
+        const value =
+          input.value.trim();
+
+
+        clearTimeout(
+          addressSearchTimer
+        );
+
+
+        if (
+          value.length < 3
+        ) {
+
+          suggestions.style.display =
+            "none";
+
+          suggestions.innerHTML =
+            "";
+
+          return;
+
+        }
+
+
+        suggestions.innerHTML =
+
+          '<div class="address-suggestion">' +
+
+            '<div class="address-suggestion-title">' +
+
+              'Searching...' +
+
+            '</div>' +
+
+          '</div>';
+
+
+        suggestions.style.display =
+          "block";
+
+
+        addressSearchTimer =
+          setTimeout(
+
+            async function() {
+
+
+              try {
+
+
+                const response =
+                  await fetch(
+
+                    "/api/address-search?q=" +
+
+                    encodeURIComponent(
+                      value
+                    )
+
+                  );
+
+
+                const data =
+                  await response.json();
+
+
+                if (!data.success) {
+
+                  throw new Error(
+                    "Address search failed"
+                  );
+
+                }
+
+
+                const uniqueAddresses =
+                  [];
+
+
+                const seenAddresses =
+                  new Set();
+
+
+                (
+                  data.suggestions || []
+                )
+                  .forEach(
+                    function(item) {
+
+
+                      if (
+
+                        item.address &&
+
+                        !seenAddresses
+                          .has(
+                            item.address
+                          )
+
+                      ) {
+
+                        seenAddresses
+                          .add(
+                            item.address
+                          );
+
+
+                        uniqueAddresses
+                          .push(
+                            item
+                          );
+
+                      }
+
+                    }
+                  );
+
+
+                suggestions.innerHTML =
+                  "";
+
+
+                if (
+                  !uniqueAddresses.length
+                ) {
+
+                  suggestions.innerHTML =
+
+                    '<div class="address-suggestion">' +
+
+                      '<div class="address-suggestion-title">' +
+
+                        'No addresses found' +
+
+                      '</div>' +
+
+                    '</div>';
+
+
+                  suggestions.style.display =
+                    "block";
+
+
+                  return;
+
+                }
+
+
+                uniqueAddresses
+                  .forEach(
+                    function(item) {
+
+
+                      const option =
+                        document.createElement(
+                          "div"
+                        );
+
+
+                      option.className =
+                        "address-suggestion";
+
+
+                      option.innerHTML =
+
+                        '<div class="address-suggestion-title">' +
+
+                          escapeHtml(
+                            item.address
+                          ) +
+
+                        '</div>';
+
+
+                      option.addEventListener(
+                        "click",
+                        async function() {
+
+
+                          input.value =
+                            item.address;
+
+
+                          suggestions.innerHTML =
+                            "";
+
+
+                          suggestions.style.display =
+                            "none";
+
+
+                          input.dataset.streetNumber =
+                            item.streetNumber || "";
+
+
+                          input.dataset.street =
+                            item.street || "";
+
+
+                          input.dataset.suburb =
+                            item.suburb || "";
+
+
+                          input.dataset.state =
+                            item.state || "";
+
+
+                          input.dataset.latitude =
+                            item.latitude || "";
+
+
+                          input.dataset.longitude =
+                            item.longitude || "";
+
+
+                          input.dataset.postcode =
+                            "";
+
+
+                          try {
+
+
+                            const postcodeResponse =
+                              await fetch(
+
+                                "/api/postcode?suburb=" +
+
+                                encodeURIComponent(
+                                  item.suburb || ""
+                                )
+
+                              );
+
+
+                            const postcodeData =
+                              await postcodeResponse.json();
+
+
+                            if (
+
+                              postcodeData.success &&
+
+                              postcodeData.postcode
+
+                            ) {
+
+
+                              input.dataset.postcode =
+                                String(
+                                  postcodeData.postcode
+                                );
+
+
+                              input.value =
+
+                                item.address +
+
+                                " " +
+
+                                postcodeData.postcode;
+
+                            }
+
+
+                          } catch (error) {
+
+
+                            console.error(
+                              "Postcode lookup failed:",
+                              error
+                            );
+
+
+                          }
+
+
+                        }
+                      );
+
+
+                      suggestions.appendChild(
+                        option
+                      );
+
+
+                    }
+                  );
+
+
+                suggestions.style.display =
+                  "block";
+
+
+              } catch (error) {
+
+
+                console.error(
+                  "Address search failed:",
+                  error
+                );
+
+
+                suggestions.innerHTML =
+
+                  '<div class="address-suggestion">' +
+
+                    '<div class="address-suggestion-title">' +
+
+                      'Address search unavailable' +
+
+                    '</div>' +
+
+                  '</div>';
+
+
+                suggestions.style.display =
+                  "block";
+
+
+              }
+
+
+            },
+
+            300
+
+          );
+
+
+      }
+
+    );
+
+
+  });
+
+
+
+/* =====================================================
+   SUBURB AUTOCOMPLETE
+===================================================== */
+
+let suburbSearchTimer = null;
+
+document
+  .querySelectorAll(
+    "[data-suburb-search]"
+  )
+  .forEach(function(input) {
+
+    const wrapper =
+      input.closest(
+        ".address-autocomplete"
+      );
+
+    const suggestions =
+      wrapper.querySelector(
+        "[data-suburb-suggestions]"
+      );
+
+    input.addEventListener(
+      "input",
+      function() {
+
+        const value =
+          input.value.trim();
+
+        clearTimeout(
+          suburbSearchTimer
+        );
+
+        if (value.length < 2) {
+
+          suggestions.style.display =
+            "none";
+
+          suggestions.innerHTML =
+            "";
+
+          return;
+
+        }
+
+        suggestions.innerHTML =
+
+          '<div class="address-suggestion">' +
+            '<div class="address-suggestion-title">' +
+              'Searching...' +
+            '</div>' +
+          '</div>';
+
+        suggestions.style.display =
+          "block";
+
+        suburbSearchTimer =
+          setTimeout(
+
+            async function() {
+
+              try {
+
+                const response =
+                  await fetch(
+
+                    "/api/suburb-search?q=" +
+
+                    encodeURIComponent(
+                      value
+                    )
+
+                  );
+
+                const data =
+                  await response.json();
+
+                if (!data.success) {
+
+                  throw new Error(
+                    "Suburb search failed"
+                  );
+
+                }
+
+                const suburbs =
+                  data.suburbs || [];
+
+                suggestions.innerHTML =
+                  "";
+
+                if (!suburbs.length) {
+
+                  suggestions.innerHTML =
+
+                    '<div class="address-suggestion">' +
+                      '<div class="address-suggestion-title">' +
+                        'No suburbs found' +
+                      '</div>' +
+                    '</div>';
+
+                  suggestions.style.display =
+                    "block";
+
+                  return;
+
+                }
+
+                suburbs.forEach(
+                  function(suburbName) {
+
+                    const option =
+                      document.createElement(
+                        "div"
+                      );
+
+                    option.className =
+                      "address-suggestion";
+
+                    option.innerHTML =
+
+                      '<div class="address-suggestion-title">' +
+                        escapeHtml(suburbName) +
+                      '</div>';
+
+                    option.addEventListener(
+                      "click",
+                      function() {
+
+                        input.value =
+                          suburbName;
+
+                        suggestions.innerHTML =
+                          "";
+
+                        suggestions.style.display =
+                          "none";
+
+                      }
+                    );
+
+                    suggestions.appendChild(
+                      option
+                    );
+
+                  }
+                );
+
+                suggestions.style.display =
+                  "block";
+
+              } catch (error) {
+
+                console.error(
+                  "Suburb search failed:",
+                  error
+                );
+
+                suggestions.innerHTML =
+
+                  '<div class="address-suggestion">' +
+                    '<div class="address-suggestion-title">' +
+                      'Suburb search unavailable' +
+                    '</div>' +
+                  '</div>';
+
+                suggestions.style.display =
+                  "block";
+
+              }
+
+            },
+
+            300
+
+          );
+
+      }
+
+    );
+
+  });
+
+
+
+/* =====================================================
+   SEARCH EVENTS
+===================================================== */
+
+const mobileSearch =
+  document.getElementById(
+    "mobileSearch"
+  );
+
+
+const desktopSearch =
+  document.getElementById(
+    "desktopSearch"
+  );
+
+
+if (mobileSearch) {
+
+  mobileSearch
+    .addEventListener(
+      "input",
+      function() {
+
+        if (desktopSearch) {
+
+          desktopSearch.value =
+            this.value;
+
+        }
+
+        debounceSearch(
+          this.value
+        );
+
+      }
+    );
+
+}
+
+
+if (desktopSearch) {
+
+  desktopSearch
+    .addEventListener(
+      "input",
+      function() {
+
+        if (mobileSearch) {
+
+          mobileSearch.value =
+            this.value;
+
+        }
+
+        debounceSearch(
+          this.value
+        );
+
+      }
+    );
+
+}
+
+/* =====================================================
+   BOOKING AVAILABILITY
+===================================================== */
+
+function formatBookingTime(value) {
+
+  return new Intl.DateTimeFormat(
+    "en-AU",
+    {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Australia/Brisbane"
+    }
+  ).format(
+    new Date(value)
+  );
+
+}
+
+
+async function loadBookingTimes(dateInput) {
+
+  const section =
+    dateInput.closest("section");
+
+  const timeSelect =
+    section.querySelector(
+      "[data-booking-time]"
+    );
+
+  const selectedDate =
+    dateInput.value;
+
+
+  if (!selectedDate || !timeSelect) {
+
+    return;
+
+  }
+
+
+  timeSelect.disabled = true;
+
+  timeSelect.innerHTML =
+    '<option value="">' +
+      'Loading available times...' +
+    '</option>';
+
+
+  const startDate =
+    new Date(
+      selectedDate +
+      "T00:00:00+10:00"
+    ).getTime();
+
+
+  const endDate =
+    new Date(
+      selectedDate +
+      "T23:59:59+10:00"
+    ).getTime();
+
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/calendar/slots" +
+        "?startDate=" +
+        startDate +
+        "&endDate=" +
+        endDate
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (!response.ok || !data.success) {
+
+      throw new Error(
+        data.error ||
+        "Unable to retrieve times."
+      );
+
+    }
+
+
+    const dateAvailability =
+      data.slots &&
+      data.slots[selectedDate];
+
+
+    const availableSlots =
+      dateAvailability &&
+      Array.isArray(
+        dateAvailability.slots
+      )
+        ? dateAvailability.slots
+        : [];
+
+
+    if (!availableSlots.length) {
+
+      timeSelect.innerHTML =
+        '<option value="">' +
+          'No available times' +
+        '</option>';
+
+      return;
+
+    }
+
+
+    timeSelect.innerHTML =
+      '<option value="">' +
+        'Select an available time' +
+      '</option>';
+
+
+    availableSlots.forEach(
+      function(slot) {
+
+        const option =
+          document.createElement(
+            "option"
+          );
+
+        option.value =
+          slot;
+
+        option.textContent =
+          formatBookingTime(slot);
+
+        timeSelect.appendChild(
+          option
+        );
+
+      }
+    );
+
+
+    timeSelect.disabled = false;
+
+
+  } catch (error) {
+
+    console.error(
+      "Booking availability error:",
+      error
+    );
+
+
+    timeSelect.innerHTML =
+      '<option value="">' +
+        'Unable to load times' +
+      '</option>';
+
+  }
+
+}
+
+
+document
+  .querySelectorAll(
+    "[data-booking-date]"
+  )
+  .forEach(
+    function(dateInput) {
+
+      dateInput.min =
+        new Date()
+          .toLocaleDateString(
+            "en-CA",
+            {
+              timeZone:
+                "Australia/Brisbane"
+            }
+          );
+
+
+      dateInput.addEventListener(
+        "change",
+        function() {
+
+          loadBookingTimes(
+            this
+          );
+
+        }
+      );
+
+    }
+  );
+
+/* =====================================================
+   WEATHER LOOKUP
+===================================================== */
+
+document
+  .querySelectorAll(
+    "[data-weather-date]"
+  )
+  .forEach(
+    function(dateInput) {
+
+      if (!dateInput.value) {
+
+        dateInput.value =
+          new Date()
+            .toLocaleDateString(
+              "en-CA",
+              {
+                timeZone:
+                  "Australia/Brisbane"
+              }
+            );
+
+      }
+
+    }
+  );
+
+
+function formatWeatherTime(value) {
+
+  if (!value) {
+    return "";
+  }
+
+  const parts =
+    value.split("T");
+
+  if (parts.length !== 2) {
+    return value;
+  }
+
+  const dateParts =
+    parts[0].split("-");
+
+  const timeParts =
+    parts[1].split(":");
+
+  const monthNames = [
+    "Jan", "Feb", "Mar", "Apr",
+    "May", "Jun", "Jul", "Aug",
+    "Sep", "Oct", "Nov", "Dec"
+  ];
+
+  const monthName =
+    monthNames[
+      Number(dateParts[1]) - 1
+    ] ||
+    dateParts[1];
+
+  let hour =
+    Number(timeParts[0]);
+
+  const minute =
+    timeParts[1];
+
+  const suffix =
+    hour >= 12
+      ? "PM"
+      : "AM";
+
+  let hour12 =
+    hour % 12;
+
+  if (hour12 === 0) {
+    hour12 = 12;
+  }
+
+  return (
+    Number(dateParts[2]) +
+    " " +
+    monthName +
+    " " +
+    dateParts[0] +
+    ", " +
+    hour12 +
+    ":" +
+    minute +
+    " " +
+    suffix
+  );
+
+}
+
+
+function openWeatherTool() {
+
+  if (window.innerWidth < 1050) {
+
+    mobileGo("mobile-weather");
+
+  } else {
+
+    desktopPanel("desktop-weather");
+
+    updateDesktopNav("more");
+
+  }
+
+}
+
+
+async function checkWeather(button) {
+
+  const section =
+    button.closest("section");
+
+  if (!section) {
+    return;
+  }
+
+  const suburbField =
+    section.querySelector(
+      "[data-weather-suburb]"
+    );
+
+  const dateField =
+    section.querySelector(
+      "[data-weather-date]"
+    );
+
+  const timeField =
+    section.querySelector(
+      "[data-weather-time]"
+    );
+
+  const resultsBox =
+    section.querySelector(
+      "[data-weather-results]"
+    );
+
+  const suburb =
+    suburbField
+      ? suburbField.value.trim()
+      : "";
+
+  const date =
+    dateField
+      ? dateField.value
+      : "";
+
+  const time =
+    (
+      timeField
+        ? timeField.value
+        : ""
+    ) ||
+    "12:00";
+
+  if (!suburb || !date) {
+
+    alert(
+      "Please enter a suburb and a date."
+    );
+
+    return;
+
+  }
+
+  const originalText =
+    button.textContent;
+
+  button.disabled = true;
+
+  button.textContent =
+    "Checking Weather...";
+
+  if (resultsBox) {
+
+    resultsBox.style.display =
+      "none";
+
+  }
+
+  try {
+
+    const response =
+      await fetch(
+
+        "/api/weather" +
+        "?suburb=" +
+        encodeURIComponent(suburb) +
+        "&date=" +
+        encodeURIComponent(date) +
+        "&time=" +
+        encodeURIComponent(time)
+
+      );
+
+    const data =
+      await response.json();
+
+    if (!response.ok || !data.success) {
+
+      throw new Error(
+        data.error ||
+        "Unable to retrieve weather conditions."
+      );
+
+    }
+
+    if (resultsBox) {
+
+      resultsBox.innerHTML =
+
+        '<div class="job-detail">' +
+
+          '<strong>' +
+
+            escapeHtml(
+              data.suburb
+            ) +
+
+            (
+              data.state
+                ? ", " +
+                  escapeHtml(
+                    data.state
+                  )
+                : ""
+            ) +
+
+          '</strong>' +
+
+          '<br>' +
+
+          escapeHtml(
+            formatWeatherTime(
+              data.matchedTime
+            )
+          ) +
+
+        '</div>' +
+
+
+        '<div class="service-summary" style="margin-top:12px;">' +
+
+          '<div>' +
+
+            '<div class="summary-label">' +
+              'Temperature' +
+            '</div>' +
+
+            '<div class="summary-value">' +
+              escapeHtml(
+                String(data.temperature)
+              ) +
+              '°C' +
+            '</div>' +
+
+          '</div>' +
+
+
+          '<div>' +
+
+            '<div class="summary-label">' +
+              'Wind' +
+            '</div>' +
+
+            '<div class="summary-value">' +
+              escapeHtml(
+                String(data.windSpeed)
+              ) +
+              ' km/h ' +
+              escapeHtml(
+                data.windDirectionCompass
+              ) +
+              ' (' +
+              escapeHtml(
+                String(data.windDirection)
+              ) +
+              '°)' +
+            '</div>' +
+
+          '</div>' +
+
+
+          '<div>' +
+
+            '<div class="summary-label">' +
+              'Rain' +
+            '</div>' +
+
+            '<div class="summary-value">' +
+
+              (
+                data.wasRaining
+                  ? "Raining (" +
+                    escapeHtml(
+                      String(data.precipitation)
+                    ) +
+                    " mm)"
+                  : "No rain"
+              ) +
+
+            '</div>' +
+
+          '</div>' +
+
+        '</div>';
+
+      resultsBox.style.display =
+        "block";
+
+    }
+
+  } catch (error) {
+
+    console.error(
+      "Weather lookup error:",
+      error
+    );
+
+    if (resultsBox) {
+
+      resultsBox.innerHTML =
+        '<div class="job-detail">' +
+          escapeHtml(
+            error.message ||
+            "Unable to retrieve weather conditions."
+          ) +
+        '</div>';
+
+      resultsBox.style.display =
+        "block";
+
+    }
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent =
+      originalText;
+
+  }
+
+}
+
+/* =====================================================
+   CREATE BOOKING
+===================================================== */
+
+async function createBooking(button) {
+
+  const section =
+    button.closest("section");
+
+  const serviceField =
+    section.querySelector(
+      "[data-booking-service]"
+    );
+
+  const propertySizeField =
+    section.querySelector(
+      "[data-property-size]"
+    );
+
+  const dateField =
+    section.querySelector(
+      "[data-booking-date]"
+    );
+
+  const timeField =
+    section.querySelector(
+      "[data-booking-time]"
+    );
+
+  const priceField =
+    section.querySelector(
+      "[data-booking-price]"
+    );
+
+  const addressField =
+    section.querySelector(
+      "[data-booking-address]"
+    );
+
+  const notesField =
+    section.querySelector(
+      "[data-booking-notes]"
+    );
+
+
+  if (!selectedCustomer) {
+
+    alert(
+      "Please select a customer first."
+    );
+
+    return;
+
+  }
+
+
+  if (
+    !serviceField ||
+    !dateField ||
+    !timeField ||
+    !timeField.value
+  ) {
+
+    alert(
+      "Please select a service, date and available time."
+    );
+
+    return;
+
+  }
+
+
+  const service =
+    serviceField.value;
+
+
+  const serviceNames = {
+
+    "annual-pest":
+      "Residential Pest Control",
+
+    "commercial-pest":
+      "Commercial Pest Management",
+
+    "rodent-control":
+      "Rodent Control",
+
+    "end-of-lease":
+      "End of Lease Pest Control",
+
+    "termite-inspection":
+      "Termite Inspection",
+
+    "termite-active":
+      "Termite Active Treatment",
+
+    "mosquito-management":
+      "Mosquito Management",
+
+    "flea-treatment":
+      "Flea Treatment",
+
+    "protection-plan":
+      "Protection Plan",
+
+    "termite-management":
+      "Termite Management"
+
+  };
+
+
+  const serviceDurations = {
+
+    "annual-pest":
+      90,
+
+    "commercial-pest":
+      90,
+
+    "rodent-control":
+      90,
+
+    "end-of-lease":
+      60,
+
+    "termite-inspection":
+      90,
+
+    "termite-active":
+      120,
+
+    "mosquito-management":
+      60,
+
+    "flea-treatment":
+      60,
+
+    "protection-plan":
+      120,
+
+    "termite-management":
+      510
+
+  };
+
+
+  const startDate =
+    new Date(
+      timeField.value
+    );
+
+
+  const durationMinutes =
+    serviceDurations[service];
+
+
+  const endDate =
+    new Date(
+      startDate.getTime() +
+      durationMinutes * 60000
+    );
+
+
+  const propertySize =
+    propertySizeField
+      ? propertySizeField.value
+      : "";
+
+
+  const price =
+    priceField
+      ? priceField.value.trim()
+      : "";
+
+
+  const internalNotes =
+    notesField
+      ? notesField.value.trim()
+      : "";
+
+
+  const combinedNotes = [
+
+    propertySize
+      ? "Property Size: " +
+        propertySize
+      : "",
+
+    price
+      ? "Price: $" +
+        Number(price).toFixed(2)
+      : "",
+
+    internalNotes
+
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+
+  const bookingData = {
+
+    contactId:
+      selectedCustomer.id,
+
+    title:
+      serviceNames[service],
+
+    startTime:
+      startDate.toISOString(),
+
+    endTime:
+      endDate.toISOString(),
+
+    address:
+      addressField
+        ? addressField.value.trim()
+        : "",
+
+    notes:
+      combinedNotes
+
+  };
+
+
+  const originalText =
+    button.textContent;
+
+
+  button.disabled =
+    true;
+
+  button.textContent =
+    "Creating Booking...";
+
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/calendar/book",
+        {
+          method:
+            "POST",
+
+          headers: {
+            "Content-Type":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify(
+              bookingData
+            )
+        }
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (!response.ok || !data.success) {
+
+      throw new Error(
+        data.error ||
+        "The booking could not be created."
+      );
+
+    }
+
+
+    alert(
+      "Booking created successfully."
+    );
+
+
+    if (timeField) {
+
+      timeField.value =
+        "";
+
+    }
+
+
+    if (notesField) {
+
+      notesField.value =
+        "";
+
+    }
+
+
+  } catch (error) {
+
+    console.error(
+      "Create booking error:",
+      error
+    );
+
+
+    alert(
+      error.message ||
+      "The booking could not be created."
+    );
+
+
+  } finally {
+
+    button.disabled =
+      false;
+
+    button.textContent =
+      originalText;
+
+  }
+
+}
+
+/* =====================================================
+   QUOTE BUILDER
+===================================================== */
+
+function formatCurrency(value) {
+
+  return "$" + value.toFixed(2);
+
+}
+
+
+function createQuoteLineItemRow() {
+
+  const row =
+    document.createElement("div");
+
+  row.className =
+    "quote-item-row";
+
+  row.setAttribute(
+    "data-quote-item",
+    ""
+  );
+
+  row.innerHTML =
+
+    '<input type="text" data-quote-item-desc list="quoteServiceOptions" placeholder="Service or item description">' +
+    '<input type="number" data-quote-item-qty value="1" min="1" step="1">' +
+    '<input type="number" data-quote-item-price placeholder="0.00" min="0" step="0.01">' +
+    '<div class="quote-item-total" data-quote-item-total>$0.00</div>' +
+    '<button type="button" class="quote-item-remove" onclick="removeQuoteLineItem(this)">×</button>';
+
+  row
+    .querySelectorAll(
+      "[data-quote-item-qty], [data-quote-item-price]"
+    )
+    .forEach(function(input) {
+
+      input.addEventListener(
+        "input",
+        function() {
+
+          recalcQuoteTotals(
+            row.closest("section")
+          );
+
+        }
+      );
+
+    });
+
+  return row;
+
+}
+
+
+function addQuoteLineItem(button) {
+
+  const section =
+    button.closest("section");
+
+  const container =
+    section.querySelector(
+      "[data-quote-items]"
+    );
+
+  container.appendChild(
+    createQuoteLineItemRow()
+  );
+
+  recalcQuoteTotals(section);
+
+}
+
+
+function removeQuoteLineItem(button) {
+
+  const row =
+    button.closest(
+      "[data-quote-item]"
+    );
+
+  const container =
+    row.closest(
+      "[data-quote-items]"
+    );
+
+  const section =
+    row.closest("section");
+
+  if (
+    container.querySelectorAll(
+      "[data-quote-item]"
+    ).length > 1
+  ) {
+
+    row.remove();
+
+  } else {
+
+    row
+      .querySelectorAll("input")
+      .forEach(function(input) {
+
+        if (
+          input.matches(
+            "[data-quote-item-qty]"
+          )
+        ) {
+
+          input.value = "1";
+
+        } else {
+
+          input.value = "";
+
+        }
+
+      });
+
+  }
+
+  recalcQuoteTotals(section);
+
+}
+
+
+function recalcQuoteTotals(section) {
+
+  if (!section) {
+    return;
+  }
+
+  let subtotal = 0;
+
+  section
+    .querySelectorAll(
+      "[data-quote-item]"
+    )
+    .forEach(function(row) {
+
+      const qtyInput =
+        row.querySelector(
+          "[data-quote-item-qty]"
+        );
+
+      const priceInput =
+        row.querySelector(
+          "[data-quote-item-price]"
+        );
+
+      const totalDisplay =
+        row.querySelector(
+          "[data-quote-item-total]"
+        );
+
+      const qty =
+        Number(qtyInput.value) || 0;
+
+      const price =
+        Number(priceInput.value) || 0;
+
+      const lineTotal =
+        qty * price;
+
+      totalDisplay.textContent =
+        formatCurrency(lineTotal);
+
+      subtotal += lineTotal;
+
+    });
+
+  const gst =
+    subtotal * 0.10;
+
+  const total =
+    subtotal + gst;
+
+  const subtotalDisplay =
+    section.querySelector(
+      "[data-quote-subtotal]"
+    );
+
+  const gstDisplay =
+    section.querySelector(
+      "[data-quote-gst]"
+    );
+
+  const totalDisplay =
+    section.querySelector(
+      "[data-quote-total]"
+    );
+
+  if (subtotalDisplay) {
+    subtotalDisplay.textContent =
+      formatCurrency(subtotal);
+  }
+
+  if (gstDisplay) {
+    gstDisplay.textContent =
+      formatCurrency(gst);
+  }
+
+  if (totalDisplay) {
+    totalDisplay.textContent =
+      formatCurrency(total);
+  }
+
+}
+
+
+function openQuoteBuilder(target) {
+
+  document
+    .querySelectorAll(
+      "[data-quote-items]"
+    )
+    .forEach(function(container) {
+
+      container.innerHTML = "";
+
+      container.appendChild(
+        createQuoteLineItemRow()
+      );
+
+    });
+
+  document
+    .querySelectorAll(
+      "[data-quote-notes]"
+    )
+    .forEach(function(textarea) {
+
+      textarea.value =
+        "Quote valid for 30 days.";
+
+    });
+
+  document
+    .querySelectorAll(
+      "#mobile-quote, #desktop-quote"
+    )
+    .forEach(function(section) {
+
+      recalcQuoteTotals(section);
+
+    });
+
+  if (target === "mobile") {
+
+    mobileGo("mobile-quote");
+
+  } else {
+
+    desktopPanel("desktop-quote");
+
+  }
+
+}
+
+
+function buildQuoteText(section) {
+
+  const lines = [];
+
+  section
+    .querySelectorAll(
+      "[data-quote-item]"
+    )
+    .forEach(function(row) {
+
+      const desc =
+        row
+          .querySelector(
+            "[data-quote-item-desc]"
+          )
+          .value.trim();
+
+      const qty =
+        Number(
+          row
+            .querySelector(
+              "[data-quote-item-qty]"
+            )
+            .value
+        ) || 0;
+
+      const price =
+        Number(
+          row
+            .querySelector(
+              "[data-quote-item-price]"
+            )
+            .value
+        ) || 0;
+
+      if (desc && qty > 0) {
+
+        lines.push(
+          desc +
+          " x" + qty +
+          " @ " + formatCurrency(price) +
+          " = " + formatCurrency(qty * price)
+        );
+
+      }
+
+    });
+
+  const subtotalText =
+    section
+      .querySelector(
+        "[data-quote-subtotal]"
+      )
+      .textContent;
+
+  const gstText =
+    section
+      .querySelector(
+        "[data-quote-gst]"
+      )
+      .textContent;
+
+  const totalText =
+    section
+      .querySelector(
+        "[data-quote-total]"
+      )
+      .textContent;
+
+  const notes =
+    section
+      .querySelector(
+        "[data-quote-notes]"
+      )
+      .value.trim();
+
+  const customerName =
+    selectedCustomer
+      ? selectedCustomer.name
+      : "";
+
+  let text =
+    "Quote for " +
+    customerName +
+    " - Booma Pest Control\n\n";
+
+  text +=
+    lines.join("\n") +
+    "\n\n";
+
+  text +=
+    "Subtotal: " + subtotalText + "\n";
+
+  text +=
+    "GST (10%): " + gstText + "\n";
+
+  text +=
+    "Total: " + totalText;
+
+  if (notes) {
+
+    text += "\n\n" + notes;
+
+  }
+
+  return text;
+
+}
+
+
+async function sendQuote(button, method) {
+
+  if (!selectedCustomer) {
+
+    alert(
+      "Please select a customer first."
+    );
+
+    return;
+
+  }
+
+  const section =
+    button.closest("section");
+
+  const hasItems =
+    Array.from(
+      section.querySelectorAll(
+        "[data-quote-item-desc]"
+      )
+    ).some(function(input) {
+      return input.value.trim();
+    });
+
+  if (!hasItems) {
+
+    alert(
+      "Please add at least one item to the quote."
+    );
+
+    return;
+
+  }
+
+  if (
+    method === "sms" &&
+    !selectedCustomer.phone
+  ) {
+
+    alert(
+      "This customer doesn't have a phone number on file."
+    );
+
+    return;
+
+  }
+
+  if (
+    method === "email" &&
+    !selectedCustomer.email
+  ) {
+
+    alert(
+      "This customer doesn't have an email address on file."
+    );
+
+    return;
+
+  }
+
+  const quoteText =
+    buildQuoteText(section);
+
+  const originalText =
+    button.textContent;
+
+  button.disabled = true;
+
+  button.textContent =
+    "Sending...";
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/quotes/send",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            contactId: selectedCustomer.id,
+            method: method,
+            subject: "Your Quote from Booma Pest Control",
+            message: quoteText
+          })
+        }
+      );
+
+    const data =
+      await response.json();
+
+    if (!response.ok || !data.success) {
+
+      throw new Error(
+        data.error ||
+        "Unable to send the quote."
+      );
+
+    }
+
+    alert(
+      "Quote sent successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "Send quote error:",
+      error
+    );
+
+    alert(
+      error.message ||
+      "Unable to send the quote."
+    );
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent =
+      originalText;
+
+  }
+
+}
+
+
+async function createInvoice(button, method) {
+
+  if (!selectedCustomer) {
+
+    alert(
+      "Please select a customer first."
+    );
+
+    return;
+
+  }
+
+  const section =
+    button.closest("section");
+
+  const items = [];
+
+  section
+    .querySelectorAll(
+      "[data-quote-item]"
+    )
+    .forEach(function(row) {
+
+      const desc =
+        row
+          .querySelector(
+            "[data-quote-item-desc]"
+          )
+          .value.trim();
+
+      const qty =
+        Number(
+          row
+            .querySelector(
+              "[data-quote-item-qty]"
+            )
+            .value
+        ) || 0;
+
+      const price =
+        Number(
+          row
+            .querySelector(
+              "[data-quote-item-price]"
+            )
+            .value
+        ) || 0;
+
+      if (desc && qty > 0) {
+
+        items.push({
+          description: desc,
+          qty: qty,
+          price: price
+        });
+
+      }
+
+    });
+
+  if (!items.length) {
+
+    alert(
+      "Please add at least one item to the invoice."
+    );
+
+    return;
+
+  }
+
+  if (
+    method === "sms" &&
+    !selectedCustomer.phone
+  ) {
+
+    alert(
+      "This customer doesn't have a phone number on file."
+    );
+
+    return;
+
+  }
+
+  if (
+    method === "email" &&
+    !selectedCustomer.email
+  ) {
+
+    alert(
+      "This customer doesn't have an email address on file."
+    );
+
+    return;
+
+  }
+
+  const notes =
+    section
+      .querySelector(
+        "[data-quote-notes]"
+      )
+      .value.trim();
+
+  const originalText =
+    button.textContent;
+
+  button.disabled = true;
+
+  button.textContent =
+    "Creating Invoice...";
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/invoices/create",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            contactId: selectedCustomer.id,
+            customerName: selectedCustomer.name,
+            customerEmail: selectedCustomer.email,
+            customerPhone: selectedCustomer.phone,
+            method: method,
+            items: items,
+            notes: notes
+          })
+        }
+      );
+
+    const data =
+      await response.json();
+
+    if (!response.ok || !data.success) {
+
+      throw new Error(
+        data.error ||
+        "Unable to create the invoice."
+      );
+
+    }
+
+    alert(
+      "Invoice created and sent successfully."
+    );
+
+  } catch (error) {
+
+    console.error(
+      "Create invoice error:",
+      error
+    );
+
+    alert(
+      error.message ||
+      "Unable to create the invoice."
+    );
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent =
+      originalText;
+
+  }
+
+}
+
+/* =====================================================
+   CUSTOMER UPCOMING JOBS
+===================================================== */
+
+function formatJobDate(value) {
+
+  return new Intl.DateTimeFormat(
+    "en-AU",
+    {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "Australia/Brisbane"
+    }
+  ).format(
+    new Date(value)
+  );
+
+}
+
+
+function formatJobTime(value) {
+
+  return new Intl.DateTimeFormat(
+    "en-AU",
+    {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Australia/Brisbane"
+    }
+  ).format(
+    new Date(value)
+  );
+
+}
+
+
+async function loadCustomerJobs() {
+
+  const containers =
+    document.querySelectorAll(
+      "[data-customer-jobs]"
+    );
+
+
+  if (!selectedCustomer) {
+
+    containers.forEach(
+      function(container) {
+
+        container.innerHTML =
+          '<div class="job-item">' +
+            '<div class="job-detail">' +
+              'Please select a customer.' +
+            '</div>' +
+          '</div>';
+
+      }
+    );
+
+    return;
+
+  }
+
+
+  containers.forEach(
+    function(container) {
+
+      container.innerHTML =
+        '<div class="job-item">' +
+          '<div class="job-detail">' +
+            'Loading upcoming jobs...' +
+          '</div>' +
+        '</div>';
+
+    }
+  );
+
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/jobs/upcoming"
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (!response.ok || !data.success) {
+
+      throw new Error(
+        data.error ||
+        "Unable to load upcoming jobs."
+      );
+
+    }
+
+
+    const customerJobs =
+      (data.events || [])
+
+        .filter(
+          function(event) {
+
+            return (
+              event.contactId ===
+              selectedCustomer.id
+            );
+
+          }
+        )
+
+        .sort(
+          function(first, second) {
+
+            return (
+              new Date(
+                first.startTime
+              ) -
+              new Date(
+                second.startTime
+              )
+            );
+
+          }
+        );
+
+
+    if (!customerJobs.length) {
+
+      containers.forEach(
+        function(container) {
+
+          container.innerHTML =
+            '<div class="job-item">' +
+              '<div class="job-detail">' +
+                'No upcoming jobs found.' +
+              '</div>' +
+            '</div>';
+
+        }
+      );
+
+      return;
+
+    }
+
+
+    const jobsHtml =
+      customerJobs
+
+        .map(
+          function(job) {
+
+            const status =
+              job.appointmentStatus ||
+              job.appoinmentStatus ||
+              "confirmed";
+
+
+            return (
+
+              '<div class="job-item">' +
+
+                '<div class="job-top">' +
+
+                  '<div class="job-date">' +
+
+                    escapeHtml(
+                      formatJobDate(
+                        job.startTime
+                      )
+                    ) +
+
+                  '</div>' +
+
+                  '<div class="status">' +
+
+                    escapeHtml(
+                      status.charAt(0)
+                        .toUpperCase() +
+                      status.slice(1)
+                    ) +
+
+                  '</div>' +
+
+                '</div>' +
+
+
+                '<div class="job-detail">' +
+
+                  '<strong>' +
+
+                    escapeHtml(
+                      job.title ||
+                      "Scheduled Service"
+                    ) +
+
+                  '</strong>' +
+
+                  '<br>' +
+
+                  escapeHtml(
+                    formatJobTime(
+                      job.startTime
+                    ) +
+                    " to " +
+                    formatJobTime(
+                      job.endTime
+                    )
+                  ) +
+
+                  (
+                    job.address
+                      ? (
+                          '<br>' +
+                          escapeHtml(
+                            job.address
+                          )
+                        )
+                      : ""
+                  ) +
+
+                '</div>' +
+
+              '</div>'
+
+            );
+
+          }
+        )
+
+        .join("");
+
+
+    containers.forEach(
+      function(container) {
+
+        container.innerHTML =
+          jobsHtml;
+
+      }
+    );
+
+
+  } catch (error) {
+
+    console.error(
+      "Customer jobs error:",
+      error
+    );
+
+
+    containers.forEach(
+      function(container) {
+
+        container.innerHTML =
+          '<div class="job-item">' +
+            '<div class="job-detail">' +
+              'Unable to load upcoming jobs.' +
+            '</div>' +
+          '</div>';
+
+      }
+    );
+
+  }
+
+}
+
+
+/* =====================================================
+   HOME UPCOMING JOBS
+===================================================== */
+
+async function loadHomeUpcomingJobs(showAll) {
+
+  const containers =
+    document.querySelectorAll(
+      "[data-home-upcoming-jobs]"
+    );
+
+
+  containers.forEach(function(container) {
+
+    container.innerHTML =
+      '<div class="job-item">' +
+        '<div class="job-detail">' +
+          'Loading upcoming jobs...' +
+        '</div>' +
+      '</div>';
+
+  });
+
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/jobs/upcoming"
+      );
+
+    const data =
+      await response.json();
+
+
+    if (!response.ok || !data.success) {
+
+      throw new Error(
+        data.error ||
+        "Unable to load upcoming jobs."
+      );
+
+    }
+
+
+    const sortedJobs =
+      (data.events || [])
+        .filter(function(job) {
+          const status = String(
+            job.appointmentStatus ||
+            job.appoinmentStatus ||
+            ""
+          ).toLowerCase();
+
+          return (
+            job.startTime &&
+            !job.deleted &&
+            status !== "showed" &&
+            status !== "completed" &&
+            status !== "cancelled" &&
+            status !== "canceled"
+          );
+        })
+        .sort(function(first, second) {
+          return (
+            new Date(first.startTime) -
+            new Date(second.startTime)
+          );
+        });
+
+
+    const visibleJobs =
+      showAll
+        ? sortedJobs
+        : sortedJobs.slice(0, 5);
+    upcomingJobsById = {};
+
+    visibleJobs.forEach(
+      function(job) {
+
+        if (job.id) {
+          upcomingJobsById[job.id] =
+            job;
+        }
+
+      }
+    );
+
+    if (!visibleJobs.length) {
+
+      containers.forEach(function(container) {
+
+        container.innerHTML =
+          '<div class="job-item">' +
+            '<div class="job-detail">' +
+              'No upcoming jobs found.' +
+            '</div>' +
+          '</div>';
+
+      });
+
+      return;
+
+    }
+
+
+    const jobsWithCustomers =
+      await Promise.all(
+        visibleJobs.map(async function(job) {
+
+          let customerName =
+            "Customer";
+
+
+          if (job.contactId) {
+
+            try {
+
+              const contactResponse =
+                await fetch(
+                  "/api/customers/get?id=" +
+                  encodeURIComponent(
+                    job.contactId
+                  )
+                );
+
+              const contactData =
+                await contactResponse.json();
+
+
+              if (
+                contactResponse.ok &&
+                contactData.success &&
+                contactData.customer
+              ) {
+
+                customerName =
+                  contactData.customer.name ||
+                  customerName;
+
+              }
+
+            } catch (error) {
+
+              console.error(
+                "Customer name lookup error:",
+                error
+              );
+
+            }
+
+          }
+
+
+          return {
+            job: job,
+            customerName: customerName
+          };
+
+        })
+      );
+
+
+    const jobsHtml =
+      jobsWithCustomers
+        .map(function(item) {
+
+          const job =
+            item.job;
+
+          const status =
+            job.appointmentStatus ||
+            job.appoinmentStatus ||
+            "confirmed";
+
+
+          return (
+             '<div class="job-item" ' +
+              'data-upcoming-job-id="' +
+              escapeHtml(job.id || "") +
+              '" style="cursor:pointer;">' +
+              '<div class="job-top">' +
+                '<div class="job-date">' +
+                  escapeHtml(
+                    formatJobDate(job.startTime)
+                  ) +
+                '</div>' +
+                '<div class="status">' +
+                  escapeHtml(
+                    status.charAt(0).toUpperCase() +
+                    status.slice(1)
+                  ) +
+                '</div>' +
+              '</div>' +
+              '<div class="job-detail">' +
+                '<strong>' +
+                  escapeHtml(item.customerName) +
+                '</strong>' +
+                '<br>' +
+                escapeHtml(
+                  job.title ||
+                  "Scheduled Service"
+                ) +
+                '<br>' +
+                escapeHtml(
+                  formatJobTime(job.startTime) +
+                  " to " +
+                  formatJobTime(job.endTime)
+                ) +
+                (
+                  job.address
+                    ? '<br>' +
+                      escapeHtml(job.address)
+                    : ""
+                ) +
+              '</div>' +
+            '</div>'
+          );
+
+        })
+        .join("");
+
+
+        containers.forEach(function(container) {
+
+      container.innerHTML =
+        jobsHtml;
+
+
+      container
+        .querySelectorAll(
+          "[data-upcoming-job-id]"
+        )
+        .forEach(function(jobElement) {
+
+          jobElement.addEventListener(
+            "click",
+            function() {
+
+              openUpcomingJob(
+                this.dataset.upcomingJobId
+              );
+
+            }
+          );
+
+        });
+
+    });
+
+
+    document
+      .querySelectorAll(
+        'button[onclick="mobileOpenAllJobs()"], ' +
+        'button[onclick="desktopOpenAllJobs()"]'
+      )
+      .forEach(function(button) {
+
+        button.style.display =
+          sortedJobs.length > 5 && !showAll
+            ? "block"
+            : "none";
+
+      });
+
+
+  } catch (error) {
+
+    console.error(
+      "Home upcoming jobs error:",
+      error
+    );
+
+
+    containers.forEach(function(container) {
+
+      container.innerHTML =
+        '<div class="job-item">' +
+          '<div class="job-detail">' +
+            'Unable to load upcoming jobs.' +
+          '</div>' +
+        '</div>';
+
+    });
+
+  }
+
+}
+
+async function openUpcomingJob(jobId) {
+
+  const job =
+    upcomingJobsById[jobId];
+
+
+  if (!job || !job.contactId) {
+
+    alert(
+      "Customer details could not be found."
+    );
+
+    return;
+
+  }
+
+
+  try {
+
+    const response =
+      await fetch(
+        "/api/customers/get?id=" +
+        encodeURIComponent(
+          job.contactId
+        )
+      );
+
+
+    const data =
+      await response.json();
+
+
+    if (
+      !response.ok ||
+      !data.success ||
+      !data.customer
+    ) {
+
+      throw new Error(
+        data.error ||
+        "Unable to open the customer."
+      );
+
+    }
+
+
+    const customer =
+      data.customer;
+
+    const name =
+      customer.name ||
+      "Customer";
+
+    const nameParts =
+      name
+        .split(" ")
+        .filter(Boolean);
+
+    const initials =
+      nameParts
+        .slice(0, 2)
+        .map(function(part) {
+          return part
+            .charAt(0)
+            .toUpperCase();
+        })
+        .join("");
+
+
+    selectCustomer({
+      id:
+        customer.id,
+
+      name:
+        name,
+
+      firstName:
+        nameParts[0] || "",
+
+      lastName:
+        nameParts
+          .slice(1)
+          .join(" "),
+
+      initials:
+        initials || "C",
+
+      phone:
+        customer.phone || "",
+
+      email:
+        customer.email || "",
+
+      address:
+        job.address || "",
+
+      tags:
+        []
+    });
+
+
+    selectedJob = Object.assign({}, job, {
+      customer: selectedCustomer
+    });
+
+    const status =
+      job.appointmentStatus ||
+      job.appoinmentStatus ||
+      "confirmed";
+
+    const jobDetails = [
+      ["[data-job-date]", formatJobDate(job.startTime)],
+      ["[data-job-status]", status.charAt(0).toUpperCase() + status.slice(1)],
+      ["[data-job-customer-name]", name],
+      ["[data-job-service]", job.title || "Scheduled Service"],
+      ["[data-job-time]", formatJobTime(job.startTime) + " to " + formatJobTime(job.endTime)],
+      ["[data-job-address]", job.address || "No service address"],
+      ["[data-job-phone]", customer.phone || "No phone number"],
+      ["[data-job-email]", customer.email || "No email address"]
+    ];
+
+    jobDetails.forEach(function(detail) {
+      document.querySelectorAll(detail[0]).forEach(function(element) {
+        element.textContent = detail[1];
+      });
+    });
+
+    desktopPanel("desktop-job-details");
+    mobileGo("mobile-job-details");
+
+
+  } catch (error) {
+
+    console.error(
+      "Open upcoming job error:",
+      error
+    );
+
+    alert(
+      "Unable to open the customer."
+    );
+
+  }
+
+}
+
+function callSelectedJobCustomer() {
+  if (selectedJob && selectedJob.customer.phone) {
+    window.location.href = "tel:" + selectedJob.customer.phone;
+  }
+}
+
+function messageSelectedJobCustomer() {
+  if (selectedJob && selectedJob.customer.phone) {
+    window.location.href = "sms:" + selectedJob.customer.phone;
+  }
+}
+
+function openSelectedJobCustomer() {
+  if (!selectedJob || !selectedJob.customer) {
+    return;
+  }
+
+  selectCustomer(selectedJob.customer);
+  desktopPanel("desktop-default");
+  mobileGo("mobile-profile");
+}
+
+const completionServices = {
+  "Residential Pest Control": {
+    value: "annual-pest",
+    lastType: "General Pest",
+    options: [["12-months", "12 months"], ["custom", "Custom date"], ["none", "No next date"]],
+    defaultChoice: "12-months"
+  },
+  "Commercial Pest Management": {
+    value: "commercial-pest",
+    lastType: "Commercial",
+    options: [["3-months", "3 months"], ["6-months", "6 months"], ["12-months", "12 months"], ["custom", "Custom date"], ["none", "No next date"]],
+    defaultChoice: "3-months"
+  },
+  "Rodent Control": {
+    value: "rodent-control",
+    lastType: "Rodent",
+    options: [["35-days", "35 days"], ["custom", "Custom date"], ["none", "No next date"]],
+    defaultChoice: "35-days"
+  },
+  "End of Lease Pest Control": {
+    value: "end-of-lease",
+    lastType: "End of Lease",
+    options: [["none", "No next date"]],
+    defaultChoice: "none"
+  },
+  "Termite Inspection": {
+    value: "termite-inspection",
+    lastType: "Termite Inspection",
+    options: [["3-months", "3 months"], ["6-months", "6 months"], ["12-months", "12 months"], ["custom", "Custom date"], ["none", "No next date"]],
+    defaultChoice: "12-months"
+  },
+  "Termite Management": {
+    value: "termite-management",
+    lastType: "Termite Management",
+    options: [["12-months", "12 months"], ["custom", "Custom date"], ["none", "No next date"]],
+    defaultChoice: "12-months"
+  },
+  "Termite Active Treatment": {
+    value: "termite-active",
+    lastType: "Termite Management",
+    options: [["custom", "Custom date"], ["none", "No next date"]],
+    defaultChoice: "none"
+  },
+  "Protection Plan": {
+    value: "protection-plan",
+    lastType: "Protection Plan",
+    options: [["12-months", "12 months"]],
+    defaultChoice: "12-months"
+  },
+  "Mosquito Management": {
+    value: "mosquito-management",
+    lastType: "Mosquito",
+    options: [["12-months", "12 months"]],
+    defaultChoice: "12-months"
+  },
+  "Flea Treatment": {
+    value: "flea-treatment",
+    lastType: "Flea",
+    options: [["none", "No next date"]],
+    defaultChoice: "none"
+  }
+};
+
+function getCompletionConfig(value) {
+  const names = Object.keys(completionServices);
+  for (let index = 0; index < names.length; index += 1) {
+    const config = completionServices[names[index]];
+    if (config.value === value) {
+      return config;
+    }
+  }
+  return completionServices["Residential Pest Control"];
+}
+
+function updateCompletionChoices(section) {
+  const serviceField = section.querySelector("[data-completion-service]");
+  const choiceField = section.querySelector("[data-next-service-choice]");
+  const customWrap = section.querySelector("[data-custom-next-date-wrap]");
+  const config = getCompletionConfig(serviceField.value);
+
+  choiceField.innerHTML = "";
+  config.options.forEach(function(item) {
+    const option = document.createElement("option");
+    option.value = item[0];
+    option.textContent = item[1];
+    choiceField.appendChild(option);
+  });
+  choiceField.value = config.defaultChoice;
+
+  choiceField.onchange = function() {
+    customWrap.style.display = this.value === "custom" ? "block" : "none";
+  };
+  customWrap.style.display = choiceField.value === "custom" ? "block" : "none";
+}
+
+function prepareCompletionForm() {
+  if (!selectedJob) {
+    return;
+  }
+
+  const titleAliases = {
+    "Annual Residential Pest Management Service": "Residential Pest Control",
+    "Termite Management Program": "Termite Management"
+  };
+  const serviceName = titleAliases[selectedJob.title] || selectedJob.title;
+  const config = completionServices[serviceName] || completionServices["Residential Pest Control"];
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Australia/Brisbane"
+  });
+
+  document.querySelectorAll("#mobile-complete, #desktop-complete").forEach(function(section) {
+    const serviceField = section.querySelector("[data-completion-service]");
+    const dateField = section.querySelector("[data-completion-date]");
+    serviceField.innerHTML = "";
+
+    Object.keys(completionServices).forEach(function(name) {
+      const option = document.createElement("option");
+      option.value = completionServices[name].value;
+      option.textContent = name;
+      serviceField.appendChild(option);
+    });
+
+    serviceField.value = config.value;
+    dateField.value = today;
+    serviceField.onchange = function() {
+      updateCompletionChoices(section);
+    };
+    updateCompletionChoices(section);
+  });
+}
+
+function addMonthsToDate(dateText, months) {
+  const parts = dateText.split("-").map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return date.toISOString().slice(0, 10);
+}
+
+function addDaysToDate(dateText, days) {
+  const parts = dateText.split("-").map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+async function submitServiceCompletion(button) {
+  if (!selectedJob || !selectedJob.id || !selectedJob.contactId) {
+    alert("The booking or customer could not be identified.");
+    return;
+  }
+
+  const section = button.closest("section");
+  const serviceField = section.querySelector("[data-completion-service]");
+  const dateField = section.querySelector("[data-completion-date]");
+  const choiceField = section.querySelector("[data-next-service-choice]");
+  const customDateField = section.querySelector("[data-custom-next-date]");
+  const completionDate = dateField.value;
+  const choice = choiceField.value;
+  const config = getCompletionConfig(serviceField.value);
+  let nextServiceDue = "";
+
+  if (!completionDate) {
+    alert("Please select the completion date.");
+    return;
+  }
+
+  if (choice === "35-days") {
+    nextServiceDue = addDaysToDate(completionDate, 35);
+  } else if (choice === "3-months") {
+    nextServiceDue = addMonthsToDate(completionDate, 3);
+  } else if (choice === "6-months") {
+    nextServiceDue = addMonthsToDate(completionDate, 6);
+  } else if (choice === "12-months") {
+    nextServiceDue = addMonthsToDate(completionDate, 12);
+  } else if (choice === "custom") {
+    nextServiceDue = customDateField.value;
+    if (!nextServiceDue) {
+      alert("Please select the custom next-service date.");
+      return;
+    }
+  }
+
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Completing Service...";
+
+  try {
+    const response = await fetch("/api/jobs/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        appointmentId: selectedJob.id,
+        contactId: selectedJob.contactId,
+        lastServiceType: config.lastType,
+        lastServiceDate: completionDate,
+        nextServiceDue: nextServiceDue
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Unable to complete the service.");
+    }
+
+    alert("Service completed successfully.");
+    selectedJob = null;
+    await loadHomeUpcomingJobs(false);
+    desktopPanel("desktop-home");
+    mobileGo("mobile-home");
+
+  } catch (error) {
+    console.error("Complete service error:", error);
+    alert(error.message || "Unable to complete the service.");
+
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
+/* ---------- Field reports (opens the reports app) ---------- */
+
+function openReports() {
+  window.location.href = "/forms/";
+}
+
+function startReport(contactId) {
+  window.location.href = contactId
+    ? "/forms/#/start?contact=" + encodeURIComponent(contactId)
+    : "/forms/#/start";
+}
+
+function startReportForCustomer() {
+  startReport(selectedCustomer && selectedCustomer.id);
+}
+
+function startReportForJob() {
+  startReport(
+    selectedJob &&
+    (selectedJob.contactId || (selectedJob.customer && selectedJob.customer.id))
+  );
+}
+
+function completeSelectedJob() {
+  prepareCompletionForm();
+  desktopPanel("desktop-complete");
+  mobileGo("mobile-complete");
+}
+
+function mobileOpenAllJobs() {
+  loadHomeUpcomingJobs(true);
+}
+
+
+function desktopOpenAllJobs() {
+  loadHomeUpcomingJobs(true);
+}
+
+/* =====================================================
+   INITIALISE
+===================================================== */
+
+renderCustomerResults(
+  [],
+  "mobileCustomerResults",
+  "mobileResultCount",
+  false
+);
+
+
+renderCustomerResults(
+  [],
+  "desktopCustomerResults",
+  "desktopResultCount",
+  true
+);
+
+
+desktopPanel(
+  "desktop-home"
+);
+
+
+updateDesktopNav(
+  "home"
+);
+
+
+loadHomeUpcomingJobs(false);
+
+
+updateMobileNav(
+  "mobile-home"
+);
+
+
+</script>
+
+
+</body>
+
+</html>
