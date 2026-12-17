@@ -6942,8 +6942,10 @@
     const fromMsg = Boolean(params && params.get("conversation")), replyKind = params ? params.get("reply") : "";
     const r = await api("/api/customer-page/" + encodeURIComponent(id));
     const c = r.customer, g = r.glance;
-    const tabs = [["all", "All"], ["job", "Jobs"], ["quote", "Quotes"], ["report", "Reports"], ["invoice", "Invoices"], ["message", "Messages"]];
-    if (!r.counts[customerFilter] && customerFilter !== "all") customerFilter = "all";
+    const tabs = [["all", "All"], ["ahead", "Coming up"], ["job", "Jobs"], ["quote", "Quotes"], ["report", "Reports"], ["invoice", "Invoices"], ["message", "Messages"]];
+    if (!r.counts[customerFilter] && customerFilter !== "all" && customerFilter !== "ahead") customerFilter = "all";
+    // Update 125: what's coming up (loaded after the page draws) – shown above a "Today" line in the Timeline.
+    const up = { items: null, paused: false, error: "", more: false };
     const tone = { ok: "", warn: " warn", danger: " danger" };
     const comp = { type: null, text: "", subject: "", templates: null };
     const siteState = { edit: null, notes: null };
@@ -7047,8 +7049,69 @@
       } catch (e) { conv.error = "Couldn't load the conversation from HighLevel: " + e.message; }
       conv.loading = false; drawConv();
     }
+    // ---------- Update 125: the timeline, with what's coming up above "Today" ----------
+    const UP_DAYS = 60;
+    const upTime = (iso) => new Date(iso).toLocaleTimeString("en-AU", { timeZone: "Australia/Brisbane", hour: "numeric", minute: "2-digit" }).replace(" ", "").toLowerCase();
+    const upDay = (iso) => new Date(iso).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short", year: new Date(iso).getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+    function upEntries() {
+      return (up.items || []).map((u) => ({
+        type: u.type, date: u.date, title: u.title, status: u.skipped ? "Skipped" : u.label, tone: u.skipped ? "danger" : u.kind === "invoice" || u.kind === "quote" ? "warn" : "",
+        detail: u.detail, link: u.link || "", linkLabel: u.link ? (u.kind === "quote" ? "Open quote" : "Open invoice") : "", up: u
+      }));
+    }
+    function upCounts() {
+      const out = { ...r.counts }, nowIso = new Date().toISOString();
+      out.ahead = r.entries.filter((e) => e.date > nowIso).length;
+      for (const e of upEntries()) { out.all = (out.all || 0) + 1; out[e.type] = (out[e.type] || 0) + 1; out.ahead++; }
+      return out;
+    }
+    function tlItem(e, tone, tlIcon, future) {
+      const u = e.up, when = future ? upDay(e.date) + (u && u.kind !== "due" ? " · " + upTime(e.date) : e.type === "job" && !/^Planned/.test(e.title) ? " · " + upTime(e.date) : "") : fmtDate(e.date);
+      let inner = '<span class="tl-body"><span class="tl-title"><strong' + (u && u.skipped ? ' class="up-skipped"' : "") + ">" + esc(e.title) + "</strong>" + (e.status ? ' <span class="pill' + (tone[e.tone] || "") + '">' + esc(e.status) + "</span>" : "") + "</span>" +
+        '<span class="meta">' + esc([when, e.detail].filter(Boolean).join(" · ")) + "</span>";
+      if (u && u.preview) inner += '<span class="up-preview">' + (u.subject ? "<strong>" + esc(u.subject) + "</strong> \u2013 " : "") + esc(u.preview.length > 320 ? u.preview.slice(0, 320) + "\u2026" : u.preview) + "</span>";
+      if (u && u.wontSend && !u.skipped) inner += '<span class="up-warn">' + esc(u.wontSend) + "</span>";
+      if (u && u.skipped) inner += '<span class="meta">' + esc(u.skippedNote) + "</span>";
+      if (u && u.ruleId && isManager()) inner += '<span class="btn-row" style="margin-top:6px">' + (u.skipped
+        ? '<button type="button" class="btn small" data-up-unskip="' + esc(u.ruleId + "|" + u.key) + '">Undo skip</button>'
+        : '<button type="button" class="btn small" data-up-skip="' + esc(u.ruleId + "|" + u.key) + '">Skip this one</button>') + "</span>";
+      if (e.link) inner += '<span class="tl-link">' + esc(e.linkLabel) + "</span>";
+      inner += "</span>" + (e.link ? icon("chevron", 18) : "");
+      const card = e.link && !(u && u.ruleId) ? '<a class="tl-card" href="' + esc(e.link) + '">' + inner + "</a>" : '<div class="tl-card">' + inner + "</div>";
+      return '<li class="' + (future ? "future" : "") + '"><span class="tl-dot">' + icon(tlIcon[e.type] || "reports", 16) + "</span>" + card + "</li>";
+    }
+    const tlIcon = { job: "jobs", quote: "quotes", report: "reports", invoice: "invoices", message: "chat", customer: "customer" };
+    function timelineHtml() {
+      const list = r.entries.filter((e) => customerFilter === "all" || customerFilter === "ahead" || e.type === customerFilter);
+      const counts = upCounts(), nowIso = new Date().toISOString(), f = customerFilter;
+      const chipsHtml = '<div class="chips" style="margin-bottom:12px">' + tabs.map((t) => '<button type="button" class="chip small' + (t[0] === f ? " on" : "") + '" data-cust-filter="' + t[0] + '">' + t[1] + " <b>" + (counts[t[0]] || 0) + "</b></button>").join("") + "</div>";
+      const match = (e) => f === "all" || f === "ahead" || e.type === f;
+      const future = list.filter((e) => e.date > nowIso).concat(upEntries().filter(match)).sort((a, b) => a.date.localeCompare(b.date));
+      const past = f === "ahead" ? [] : list.filter((e) => e.date <= nowIso);
+      const soon = new Date(Date.now() + UP_DAYS * 864e5).toISOString();
+      let shown = up.more || f === "ahead" ? future : future.filter((e, i) => e.date <= soon || i < 3);
+      const hidden = future.length - shown.length;
+      const loading = up.items === null && !up.error ? '<p class="muted small" style="margin:0 0 10px">Checking what\'s coming up\u2026</p>' : "";
+      const err = up.error ? '<div class="alert warn" style="margin-bottom:10px">' + esc(up.error) + "</div>" : "";
+      const paused = up.paused && (up.items || []).some((u) => u.ruleId && !u.skipped) ? '<div class="alert warn" style="margin-bottom:10px">Reminders are paused (Settings › Reminders), so the texts and emails below won\'t go until they\'re turned on.</div>' : "";
+      let html = chipsHtml + (r.jobsUnavailable ? '<div class="alert warn">Jobs couldn\'t be loaded from HighLevel, so the timeline shows reports and invoices only.</div>' : "") + loading + err + paused;
+      if (!future.length && !past.length) return html + (up.items === null ? "" : '<p class="muted small" style="margin:0">Nothing here yet.</p>');
+      html += '<ol class="tl">';
+      if (future.length) {
+        html += '<li class="tl-section"><span>Coming up</span>' + (hidden ? '<button type="button" class="linkish small" data-up-more="1">Show ' + hidden + " more ahead</button>" : up.more && f !== "ahead" ? '<button type="button" class="linkish small" data-up-more="0">Show less</button>' : "") + "</li>";
+        html += shown.slice().reverse().map((e) => tlItem(e, tone, tlIcon, true)).join("");
+      } else if (up.items) html += '<li class="tl-section"><span class="muted">Nothing coming up</span></li>';
+      if (f !== "ahead") html += '<li class="tl-today"><span>Today \u00b7 ' + esc(new Date().toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short" })) + "</span></li>";
+      html += past.map((e) => tlItem(e, tone, tlIcon, false)).join("");
+      return html + "</ol>";
+    }
+    async function loadUp() {
+      const seq = routeSeq;
+      try { const x = await api("/api/customers/" + encodeURIComponent(c.id) + "/upcoming"); if (seq !== routeSeq) return; up.items = x.items; up.paused = Boolean(x.remindersPaused); up.error = ""; }
+      catch (e) { if (seq !== routeSeq) return; up.items = []; up.error = "Couldn't work out what's coming up: " + e.message; }
+      const el = document.getElementById("tlCard"); if (el) el.innerHTML = "<h2>Timeline</h2>" + timelineHtml();
+    }
     function draw() {
-      const list = r.entries.filter((e) => customerFilter === "all" || e.type === customerFilter);
       const nextGeneral = g.nextGeneralDue || g.nextServiceDue, today = sToday();
       const dueBadge = (d) => !d ? '<strong class="muted">Not set</strong>' : d < today ? '<span class="pill danger">' + esc(fmtDate(d)) + " · overdue</span>" : d <= sAdd(today, 90) ? '<span class="pill warn">' + esc(fmtDate(d)) + "</span>" : "<strong>" + esc(fmtDate(d)) + "</strong>";
       const glanceRows = [
@@ -7056,7 +7119,6 @@
         g.nextTermiteDue ? ["Next termite inspection due", dueBadge(g.nextTermiteDue)] : null,
         g.lastServiceType || g.lastServiceDate ? ["Last service", "<strong>" + esc([g.lastServiceType, g.lastServiceDate ? fmtDate(g.lastServiceDate) : ""].filter(Boolean).join(" · ")) + "</strong>"] : null
       ].filter(Boolean);
-      const tlIcon = { job: "jobs", quote: "quotes", report: "reports", invoice: "invoices", message: "chat", customer: "customer" };
       app.innerHTML = '<div class="cust-grid"><div class="cust-main">' +
         '<div class="cust-head"><div class="cust-title"><h1>' + esc(c.name) + "</h1>" + (c.is_builder ? '<span class="pill grey" id="builderPill">Builder</span>' : "") +
         (isManager() && c.ghl_contact_id ? '<a class="btn small" href="#/customer/' + esc(c.id) + '/edit">' + icon("edit", 15) + " Edit details</a>" : "") +
@@ -7085,22 +7147,16 @@
         '<ul class="list plain">' + glanceRows.map((x) => '<li><div class="settings-item"><span>' + x[0] + "</span>" + x[1] + "</div></li>").join("") + "</ul>" +
         (g.tags.length ? '<p style="margin:10px 0 0">' + g.tags.map((t) => '<span class="pill grey" style="margin:0 4px 4px 0">' + esc(t) + "</span>").join("") + "</p>" : "") + "</div>" +
         '<div class="card" id="billCard">' + billCardInner() + "</div>" +
-        '</div><div class="cust-side">' + (fromMsg ? convHtml() : "") + '<div class="card"><h2>Timeline</h2>' +
-        '<div class="chips" style="margin-bottom:12px">' + tabs.map((t) => '<button type="button" class="chip small' + (t[0] === customerFilter ? " on" : "") + '" data-cust-filter="' + t[0] + '">' + t[1] + " <b>" + (r.counts[t[0]] || 0) + "</b></button>").join("") + "</div>" +
-        (r.jobsUnavailable ? '<div class="alert warn">Jobs couldn\'t be loaded from HighLevel, so the timeline shows reports and invoices only.</div>' : "") +
-        (list.length ? '<ol class="tl">' + list.map((e) => {
-          const inner = '<span class="tl-body"><span class="tl-title"><strong>' + esc(e.title) + "</strong>" + (e.status ? ' <span class="pill' + (tone[e.tone] || "") + '">' + esc(e.status) + "</span>" : "") + "</span>" +
-            '<span class="meta">' + esc([e.detail, fmtDate(e.date)].filter(Boolean).join(" · ")) + "</span>" + (e.link ? '<span class="tl-link">' + esc(e.linkLabel) + "</span>" : "") + "</span>" + (e.link ? icon("chevron", 18) : "");
-          return '<li><span class="tl-dot">' + icon(tlIcon[e.type] || "reports", 16) + "</span>" + (e.link ? '<a class="tl-card" href="' + esc(e.link) + '">' + inner + "</a>" : '<div class="tl-card">' + inner + "</div>") + "</li>";
-        }).join("") + "</ol>"
-          : '<p class="muted small" style="margin:0">Nothing here yet.</p>') + "</div>" +
-        '<p class="hint">Shows quotes, reports and invoices made in Booma, and jobs from HighLevel. Earlier Formitize history isn\'t included.</p>' + (fromMsg ? "" : convHtml()) + "</div></div>";
+        '</div><div class="cust-side">' + (fromMsg ? convHtml() : "") + '<div class="card" id="tlCard"><h2>Timeline</h2>' +
+        timelineHtml() + "</div>" +
+        '<p class="hint">Above Today: booked jobs, planned visits, the texts and emails Booma will send, and dates to watch. Below: quotes, reports and invoices made in Booma, and jobs from HighLevel. Earlier Formitize history isn\'t included.</p>' + (fromMsg ? "" : convHtml()) + "</div></div>";
     }
     draw();
     loadConv(false);
     if (replyKind === "sms" || replyKind === "email") setTimeout(() => { const b = app.querySelector('[data-comp="' + replyKind + '"]'); if (b) b.click(); }, 0);
     loadPlansCard(c, sites);
     loadBill();
+    loadUp(); // update 125
     // Quietly check HighLevel for changed details (update 43); redraw only if something changed.
     if (c.ghl_contact_id) {
       const seq = routeSeq;
@@ -7151,6 +7207,21 @@
       }
       const f = ev.target.closest("[data-cust-filter]");
       if (f) { keep(); customerFilter = f.getAttribute("data-cust-filter"); draw(); count(); return; }
+      // Update 125: coming up – show more, skip one reminder, undo
+      const um = ev.target.closest("[data-up-more]");
+      if (um) { up.more = um.getAttribute("data-up-more") === "1"; const el = document.getElementById("tlCard"); if (el) el.innerHTML = "<h2>Timeline</h2>" + timelineHtml(); return; }
+      const us = ev.target.closest("[data-up-skip],[data-up-unskip]");
+      if (us) {
+        const skip = us.hasAttribute("data-up-skip"), [ruleId, ...k] = (us.getAttribute(skip ? "data-up-skip" : "data-up-unskip") || "").split("|"), key = k.join("|");
+        if (skip && !confirmInline(us, "Tap again: don't send it")) return;
+        us.disabled = true;
+        try {
+          await api("/api/customers/" + encodeURIComponent(c.id) + "/upcoming/skip", { method: skip ? "POST" : "DELETE", body: { ruleId, key } });
+          toast(skip ? "Skipped – that one won't be sent." : "Back on – it will be sent.");
+          await loadUp();
+        } catch (e) { us.disabled = false; toast(e.message, 6000); }
+        return;
+      }
       const sb = ev.target.closest("[data-site]");
       if (sb) {
         const a = sb.getAttribute("data-site"), sid = sb.getAttribute("data-id");

@@ -1566,3 +1566,15 @@ a.ibx-row:hover { background: var(--green-soft); }
 html[data-theme="dark"] .demo-bar { background: #3a2f0b; color: #ffe08a; border-bottom-color: #8a6d00; }
 .demo-list .demo-msg { padding: 12px 0; border-bottom: 1px solid var(--border, #e5e7eb); }
 .demo-body { white-space: pre-wrap; margin-top: 6px; font-size: 14px; color: var(--text); background: var(--chip, #f6f7f9); border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; }
+
+/* Update 125: coming up on the customer Timeline */
+.tl li.tl-section, .tl li.tl-today { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+.tl li.tl-section { justify-content: space-between; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding-left: 44px; }
+.tl li.tl-section .linkish { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.tl li.tl-today { justify-content: center; position: relative; z-index: 1; margin: 6px 0 16px; }
+.tl li.tl-today::before, .tl li.tl-today::after { content: ""; flex: 1; height: 2px; background: var(--green); }
+.tl li.tl-today span { background: var(--green); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tl li.future .tl-dot { background: var(--card); border: 2px dashed var(--green); }
+.up-preview { display: block; margin-top: 4px; font-size: 13px; color: var(--text); background: var(--card-2); border-radius: 8px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.up-warn { display: block; margin-top: 4px; font-size: 13px; color: var(--danger, #b42318); font-weight: 600; }
+.up-skipped { text-decoration: line-through; color: var(--muted); }

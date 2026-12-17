@@ -49,6 +49,17 @@ const env = { DB: makeD1(), FILES: makeR2(), ASSETS: makeAssets(), SESSION_SECRE
   BUSINESS_NAME: "Booma Pest Control (Demo)" };
 const db = env.DB.raw;
 const pending = []; const ctx = { waitUntil: (p) => pending.push(Promise.resolve(p).catch(() => {})) };
+// Columns that default to "now" are filled by the database with the real clock, not the moved one: put them back
+// to the moved time after every step (only values written during this build, never far-future dates).
+const BUILD_START = new RealDate().toISOString();
+let NOW_COLS = null;
+function fixNowDefaults() {
+  if (!shift) return;
+  NOW_COLS ||= db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all()
+    .flatMap((t) => db.prepare(`PRAGMA table_info("${t.name}")`).all().filter((c) => /now/i.test(String(c.dflt_value || ""))).map((c) => [t.name, c.name]));
+  const moved = new RealDate(RealDate.now() + shift).toISOString(), until = new RealDate(RealDate.now() + 864e5).toISOString();
+  for (const [t, c] of NOW_COLS) db.prepare(`UPDATE "${t}" SET "${c}" = ? WHERE "${c}" >= ? AND "${c}" < ?`).run(moved, BUILD_START, until);
+}
 const jar = {}; // who -> cookie (signed in again when the moved clock has expired a session)
 async function call(who, path, method = "GET", body, { ok = true } = {}) {
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -57,6 +68,7 @@ async function call(who, path, method = "GET", body, { ok = true } = {}) {
     if (body !== undefined) h["Content-Type"] = "application/json";
     const r = await worker.fetch(new Request(ORIGIN + path, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined, redirect: "manual" }), env, ctx);
     await Promise.all(pending.splice(0));
+    fixNowDefaults();
     const text = await r.text(); let j; try { j = JSON.parse(text); } catch { j = { raw: text.slice(0, 300) }; }
     if (r.status === 401 && attempt === 0) { jar[who] = null; continue; }
     if (ok && (r.status >= 400)) throw new Error(`${method} ${path} → ${r.status}: ${j.error || j.message || j.raw || text.slice(0, 200)}`);
@@ -66,6 +78,7 @@ async function call(who, path, method = "GET", body, { ok = true } = {}) {
 async function form(path, fields = {}) { // a public form post (the pretend payment page)
   const r = await worker.fetch(new Request(ORIGIN + path, { method: "POST", body: new URLSearchParams(fields), redirect: "manual" }), env, ctx);
   await Promise.all(pending.splice(0));
+  fixNowDefaults();
   return r.status;
 }
 async function login(email, password) {

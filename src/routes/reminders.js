@@ -106,7 +106,7 @@ const serviceName = (title, customerName) => {
  * Everything each active rule would act on. mode "run": due now (within the last 3 days) and not done yet.
  * mode "preview": coming up in the next `days` days.
  */
-async function candidates(env, rules, { now, mode, days = 60 }) {
+export async function candidates(env, rules, { now, mode, days = 60, contactId = null }) {
   const today = localDate(now), out = [];
   const windowOk = (dueAt) => (mode === "run" ? dueAt <= now && dueAt > now - GRACE : dueAt > now && dueAt <= now + days * DAY);
   const need = (a) => rules.some((r) => r.anchor === a);
@@ -121,7 +121,7 @@ async function candidates(env, rules, { now, mode, days = 60 }) {
 
   if (need("before_planned")) {
     const { results } = await env.DB.prepare(`SELECT v.*, c.name AS customer_name FROM planned_visits v LEFT JOIN customers c ON c.id = v.customer_id
-      WHERE v.status = 'planned' AND v.date BETWEEN ? AND ?`).bind(addDays(today, -3), addDays(today, 430)).all();
+      WHERE v.status = 'planned' AND v.date BETWEEN ? AND ?${contactId ? " AND v.contact_id = ?" : ""}`).bind(addDays(today, -3), addDays(today, 430), ...(contactId ? [contactId] : [])).all();
     for (const r of rules.filter((x) => x.anchor === "before_planned")) {
       if (r.recurring === "one-off") continue;
       for (const v of results) {
@@ -142,6 +142,7 @@ async function candidates(env, rules, { now, mode, days = 60 }) {
     for (const r of rs) {
       for (const j of sr.jobs) {
         if (j.cancelled || j.status !== "confirmed" || j.completed || !j.contactId) continue;
+        if (contactId && j.contactId !== contactId) continue; // update 125: one customer's look-ahead
         if (!matchesJobType(r.job_type, j.title + " " + j.calendar)) continue;
         if (r.recurring === "recurring" && !j.seriesId) continue;
         if (r.recurring === "one-off" && j.seriesId) continue;
@@ -157,7 +158,7 @@ async function candidates(env, rules, { now, mode, days = 60 }) {
 
   if (need("after_job") || need("service_due")) {
     const { results } = await env.DB.prepare(`SELECT r.*, c.id AS cust_id, c.name AS customer_name FROM job_records r LEFT JOIN customers c ON c.ghl_contact_id = r.contact_id
-      WHERE r.completed_at IS NOT NULL AND r.completed_on >= ?`).bind(addDays(today, -1200)).all();
+      WHERE r.completed_at IS NOT NULL AND r.completed_on >= ?${contactId ? " AND r.contact_id = ?" : ""}`).bind(addDays(today, -1200), ...(contactId ? [contactId] : [])).all();
     // only the latest completed job per customer per job type counts for "service due"
     for (const r of rules.filter((x) => x.anchor === "after_job" || x.anchor === "service_due")) {
       const seen = new Set();
@@ -184,7 +185,7 @@ async function candidates(env, rules, { now, mode, days = 60 }) {
   return out.sort((a, b) => a.dueAt - b.dueAt);
 }
 
-async function fillsFor(env, origin, c, customer) {
+export async function fillsFor(env, origin, c, customer) {
   const biz = businessFromEnv(env);
   let link = "";
   if (c.visit && /\{\s*confirm[ _]link\s*\}/i.test((c.rule.message || "") + (c.rule.subject || ""))) link = await confirmLink(env, origin, c.visit);
