@@ -67,7 +67,7 @@ async function bpcFinance(env, today, periods, refresh) {
   return out;
 }
 
-export const AGENT_KEYS = ["barry", "finance", "support", "lead", "operations", "marketing", "ads", "website", "video", "watcher"];
+export const AGENT_KEYS = ["barry", "finance", "support", "inbox", "lead", "operations", "marketing", "ads", "website", "video", "watcher"];
 
 async function agentSettings(env) {
   const r = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'ai_agents'").first().catch(() => null);
@@ -85,7 +85,7 @@ async function waitingCounts(env) {
          AND s.draft_updated_at > COALESCE((SELECT MAX(published_at) FROM sop_versions v WHERE v.sop_id = s.id), '')`)
   ]);
   const inbox = await inboxCounts(env).catch(() => ({ leads: 0, waiting: 0 })); // update 122
-  return { marketing: photos, video: videos, operations: sopDrafts, support: inbox.waiting, lead: inbox.leads };
+  return { marketing: photos, video: videos, operations: sopDrafts, support: inbox.waiting, inbox: inbox.waiting, lead: inbox.leads };
 }
 
 const monthStart = (iso) => iso.slice(0, 8) + "01";

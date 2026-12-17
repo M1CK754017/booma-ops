@@ -3,6 +3,7 @@
  * It only does what the Inbox agent needs: log in, STATUS (the cheap "has anything changed?" question), LIST,
  * EXAMINE (read-only – the mailbox isn't changed and nothing is marked as read), UID SEARCH and UID FETCH with
  * BODY.PEEK. It never stores, moves, flags or deletes anything. Implicit TLS only (port 993).
+ * Update 123: one write – APPEND, used only to put a copy of a reply the owner sent from Booma into the Sent folder.
  */
 import { connect } from "cloudflare:sockets";
 
@@ -174,6 +175,11 @@ export class ImapClient {
       if (o.uid) out.push(o);
     }
     return out;
+  }
+
+  /** Put a message (already built, CRLF line ends) into a folder, e.g. Sent, marked as read. */
+  async append(folder, raw) {
+    await this.cmd("APPEND " + quote(folder) + " (\\Seen) ", { literal: raw });
   }
 
   async logout() { try { await this.cmd("LOGOUT"); } catch { /* closing anyway */ } await this.close(); }

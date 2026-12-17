@@ -13,6 +13,7 @@
  * This file plus src/lib/imap.js is the one mail layer: change mail provider here.
  */
 import { openImap, ImapError } from "./imap.js";
+import { sendSmtp, testSmtp, buildMessage, SmtpError } from "./smtp.js";
 import { readEmail } from "./mime.js";
 import { sealSecret, openSecret } from "./integrations.js";
 import { askJson } from "./ai.js";
@@ -29,7 +30,7 @@ export const MAX_MAILBOXES = 5;
 const FETCH_PER_RUN = 25, FIRST_LOOK_DAYS = 2, BODY_BYTES = 24576, SNIPPET = 4000;
 
 export const INBOX_DEFAULTS = {
-  on: false, server: "ventraip.email", port: 993, mailboxes: [],
+  on: false, server: "ventraip.email", port: 993, smtpPort: 465, mailboxes: [],
   alertUserIds: [], createContacts: true, quietHours: true, aiDailyCap: 150, waitHours: 24
 };
 
@@ -60,6 +61,7 @@ export async function saveInboxSettings(env, body) {
   if ("createContacts" in body) next.createContacts = Boolean(body.createContacts);
   if ("quietHours" in body) next.quietHours = Boolean(body.quietHours);
   if ("server" in body) { const v = clip(body.server, 120).toLowerCase(); if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(v)) throw new Error("The mail server should look like ventraip.email."); next.server = v; }
+  if ("smtpPort" in body) { const p = Number(body.smtpPort); if (!Number.isInteger(p) || p < 1 || p > 65535) throw new Error("The sending port should be a number like 465."); next.smtpPort = p; }
   if ("port" in body) { const p = Number(body.port); if (!Number.isInteger(p) || p < 1 || p > 65535) throw new Error("The port should be a number like 993."); next.port = p; }
   if ("aiDailyCap" in body) next.aiDailyCap = Math.max(0, Math.min(2000, Math.round(Number(body.aiDailyCap) || 0)));
   if ("waitHours" in body) next.waitHours = Math.max(1, Math.min(240, Math.round(Number(body.waitHours) || 24)));
@@ -85,7 +87,7 @@ export async function saveInboxSettings(env, body) {
 
 async function supportPaused(env) {
   const r = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'ai_agents'").first().catch(() => null);
-  try { return Boolean(JSON.parse(r?.value || "{}").paused?.support); } catch { return false; }
+  try { const p = JSON.parse(r?.value || "{}").paused || {}; return Boolean(p.support || p.inbox); } catch { return false; } // update 123: Inbox Manager or its team lead
 }
 
 async function bump(env, field, n = 1, day = brisDay()) {
@@ -118,8 +120,72 @@ export async function testMailbox(env, address) {
   try {
     const st = await c.status("INBOX");
     const folders = await c.list();
-    return { ok: true, messages: st.messages, sentFolder: sentFolderOf(folders), folders: folders.length };
+    let sending = { ok: true }; // update 123: can Booma send replies from this mailbox?
+    try { await testSmtp({ host: s.server, port: s.smtpPort || 465, user: mb.address, pass: await openSecret(env, mb.box) }); }
+    catch (e) { sending = { ok: false, error: e.message }; }
+    return { ok: true, messages: st.messages, sentFolder: sentFolderOf(folders), folders: folders.length, sending };
   } finally { await c.logout(); }
+}
+
+// ---------- replying from Booma (update 123) ----------
+const escHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const textToHtml = (t) => String(t || "").split(/\n{2,}/).map((p) => "<p>" + escHtml(p).replace(/\n/g, "<br>") + "</p>").join("");
+export const emailOk = (e) => /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(String(e || ""));
+
+/** Who a reply goes to by default: the enquirer for leads and Reply-To, else the sender (never a no-reply address). */
+export function replyTarget(m) {
+  const robot = (e) => !e || ROBOT_LOCAL.test(String(e).split("@")[0]) || Boolean(platformOf(e));
+  for (const e of [m.category === "lead" ? m.lead_email : null, m.reply_to, m.from_email]) if (e && !robot(e)) return e;
+  return "";
+}
+
+/** Send a reply the owner typed, from one of the business mailboxes, and put a copy in that mailbox's Sent folder. */
+export async function sendReply(env, user, m, { from, to, cc, subject, text }) {
+  const s = await inboxSettings(env);
+  const mb = s.mailboxes.find((x) => x.address === String(from || "").toLowerCase());
+  if (!mb || !mb.box) throw new SmtpError("Choose one of your mailboxes (with its password saved) to send from.");
+  const toList = String(to || "").split(/[,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const ccList = String(cc || "").split(/[,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!toList.length) throw new SmtpError("Who is it to? Type their email address.");
+  for (const a of [...toList, ...ccList]) if (!emailOk(a)) throw new SmtpError("“" + a + "” isn't an email address.");
+  if (toList.length + ccList.length > 10) throw new SmtpError("Send to 10 people or fewer.");
+  const body = String(text || "").replace(/\r\n/g, "\n").trim();
+  if (!body) throw new SmtpError("Type your reply first.");
+  if (body.length > 20000) throw new SmtpError("That reply is too long.");
+  const subj = String(subject || "").trim().slice(0, 250) || "Re: " + (m.subject || "your email");
+  // the signature (update 50), as on other emails Booma sends
+  let sigHtml = "", sigText = "";
+  try {
+    const { loadBusinessSignature, personFromUser, signatureHtml, appOrigin } = await import("./signature.js");
+    const row = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
+    if (row && Number(row.sig_on ?? 1)) {
+      sigHtml = signatureHtml(await loadBusinessSignature(env), personFromUser(row), await appOrigin(env));
+      sigText = [row.name, row.sig_title, row.sig_mobile || row.phone, env.BUSINESS_NAME].filter(Boolean).join("\n");
+    }
+  } catch (e) { console.error("Inbox reply: signature", e.message); }
+  const pass = await openSecret(env, mb.box);
+  const isRfcId = String(m.msg_key || "").startsWith("<");
+  const msg = buildMessage({
+    fromName: user.name || env.BUSINESS_NAME || "", from: mb.address, to: toList.map((email) => ({ email })), cc: ccList.map((email) => ({ email })), subject: subj,
+    inReplyTo: isRfcId ? m.msg_key : null, references: [], text: body + (sigText ? "\n\n" + sigText : ""), html: textToHtml(body) + (sigHtml ? "<br>" + sigHtml : "")
+  });
+  await sendSmtp({ host: s.server, port: s.smtpPort || 465, user: mb.address, pass }, { from: mb.address, to: [...toList, ...ccList], raw: msg.raw });
+  // a copy in Sent so it shows in Outlook (sending already worked – a failure here is only a note)
+  let saved = 0, note = null;
+  try {
+    const c = await openImap({ host: s.server, port: s.port, user: mb.address, pass });
+    try {
+      let folder = (await env.DB.prepare("SELECT sent_folder FROM inbox_state WHERE mailbox = ?").bind(mb.address).first())?.sent_folder;
+      if (!folder) folder = sentFolderOf(await c.list());
+      if (folder) { await c.append(folder, msg.raw); saved = 1; } else note = "No Sent folder found, so there's no copy in Outlook.";
+    } finally { await c.logout(); }
+  } catch (e) { note = "Sent, but a copy couldn't be put in your Sent folder: " + e.message; }
+  const at = nowIso(), rid = newId("rpl_");
+  await env.DB.prepare("INSERT INTO inbox_replies (id, message_id, mailbox, to_addr, cc_addr, subject, body, rfc_id, saved_to_sent, note, sent_by, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(rid, m.id, mb.address, toList.join(", "), ccList.join(", ") || null, subj, body, msg.messageId, saved, note, user.id, at).run();
+  await env.DB.prepare("UPDATE inbox_messages SET status = CASE WHEN status = 'open' THEN 'replied' ELSE status END, replied_at = COALESCE(replied_at, ?) WHERE id = ?").bind(at, m.id).run();
+  await closeTasksFor(env);
+  return { id: rid, to: toList, savedToSent: Boolean(saved), note };
 }
 
 // ---------- the 5-minute run ----------
@@ -363,13 +429,13 @@ async function processEmail(env, s, mb, m, now) {
   const id = newId("ibx_");
   const status = NEEDS_REPLY.includes(category) ? "open" : "filed";
   await env.DB.prepare(`INSERT INTO inbox_messages (id, msg_key, mailbox, mailboxes, uid, received_at, from_email, from_name, to_addr, subject, snippet, attachments, list_mail,
-      category, how, rule, summary, urgent, customer_id, company_id, contact_id, lead_name, lead_phone, lead_email, lead_suburb, lead_service, status, alert_state)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+      category, how, rule, summary, urgent, customer_id, company_id, contact_id, lead_name, lead_phone, lead_email, lead_suburb, lead_service, status, alert_state, reply_to)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
     id, key, mb.address, mb.address, m.uid, e.date || now.toISOString(), person.email || e.from.email, clip(person.name || e.from.name, 160),
     clip(e.to.map((t) => t.email).join(", "), 400), clip(e.subject, 300), String(e.text || "").slice(0, SNIPPET), clip(e.attachments.join(", "), 400), e.listMail ? 1 : 0,
     category, how, clip(sorted.rule || extra.rule, 160), extra.summary || null, extra.urgent ? 1 : 0, who.customer?.id || null, who.company?.id || who.customer?.owner_company_id || null,
     who.customer?.ghl_contact_id || null, lead.name || null, lead.phone || null, lead.email || null, lead.suburb || null, lead.service || null, status,
-    category === "lead" ? "pending" : null).run();
+    category === "lead" ? "pending" : null, e.replyTo && e.replyTo.email !== (person.email || e.from.email) ? e.replyTo.email : null).run();
   if (category === "lead") await handleLead(env, s, id, now, platformOf(e.from.email));
   return { isNew: true, lead: category === "lead" };
 }
@@ -460,4 +526,4 @@ export async function inboxCounts(env) {
   return { on: Boolean(s.on), leads: r?.leads || 0, waiting: r?.waiting || 0, urgent: r?.urgent || 0 };
 }
 
-export const _test = { ruleSort, sentFolderOf, imapDate, markAnswered, processEmail, AI_SYSTEM };
+export const _test = { replyTarget, ruleSort, sentFolderOf, imapDate, markAnswered, processEmail, AI_SYSTEM };

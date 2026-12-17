@@ -1139,12 +1139,15 @@ export function registerFormRoutes(router) {
     const b = await readJson(request);
     const name = text(b.name, 80);
     if (!name) throw new HttpError(400, "Give the preset a name.");
-    const sub = await loadSubmission(env, b.submissionId);
-    const template = getTemplate(sub.template_key);
-    const data = presetData(template, normalizeData(template, b.data && typeof b.data === "object" ? b.data : sub.data));
+    // From a report being filled in (submissionId), or from the preset editor (templateKey + data, update 123).
+    const sub = b.submissionId ? await loadSubmission(env, b.submissionId) : null;
+    const template = getTemplate(sub ? sub.template_key : b.templateKey);
+    if (!template) throw new HttpError(400, "Unknown form.");
+    const data = presetData(template, normalizeData(template, b.data && typeof b.data === "object" ? b.data : sub ? sub.data : {}));
     if (!Object.keys(data).length) throw new HttpError(400, "Fill in some of the form first, then save it as a preset.");
     const existing = await env.DB.prepare("SELECT id FROM form_presets WHERE template_key = ? AND name = ? COLLATE NOCASE")
       .bind(template.key, name).first();
+    if (existing && b.asNew) throw new HttpError(409, `There's already a preset called “${name}”. Choose another name, or use Save changes on that one.`);
     if (existing) {
       await env.DB.prepare("UPDATE form_presets SET data = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?")
         .bind(JSON.stringify(data), existing.id).run();
@@ -1154,6 +1157,46 @@ export function registerFormRoutes(router) {
     await env.DB.prepare("INSERT INTO form_presets (id, template_key, name, data, sort_order, created_by) VALUES (?, ?, ?, ?, 100, ?)")
       .bind(id, template.key, name, JSON.stringify(data), user.id).run();
     return json({ success: true, id, updated: false }, 201);
+  });
+
+  // Update 123: the preset editor (Settings › Reports & forms › Presets › Edit).
+  router.get("/api/presets/:id/data", async ({ env, params, user }) => {
+    requireRole(user, "admin", "office");
+    const p = await env.DB.prepare("SELECT id, name, template_key, data, updated_at FROM form_presets WHERE id = ?").bind(params.id).first();
+    if (!p) throw new HttpError(404, "That preset no longer exists.");
+    const template = getTemplate(p.template_key);
+    if (!template) throw new HttpError(400, "That preset's form is no longer in Booma.");
+    return json({ success: true, preset: { id: p.id, name: p.name, templateKey: p.template_key, updatedAt: p.updated_at, data: normalizeData(template, JSON.parse(p.data || "{}")) } });
+  });
+
+  router.put("/api/presets/:id/data", async ({ env, request, params, user }) => {
+    requireRole(user, "admin", "office");
+    const p = await env.DB.prepare("SELECT id, template_key FROM form_presets WHERE id = ?").bind(params.id).first();
+    if (!p) throw new HttpError(404, "That preset no longer exists.");
+    const b = await readJson(request);
+    const template = getTemplate(p.template_key);
+    const data = presetData(template, normalizeData(template, b.data && typeof b.data === "object" && !Array.isArray(b.data) ? b.data : {}));
+    if (!Object.keys(data).length) throw new HttpError(400, "The preset is empty – fill in at least one answer.");
+    const serialized = JSON.stringify(data);
+    if (serialized.length > 200000) throw new HttpError(413, "The preset is too large.");
+    await env.DB.prepare("UPDATE form_presets SET data = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").bind(serialized, p.id).run();
+    return json({ success: true, id: p.id });
+  });
+
+  router.post("/api/presets/:id/copy", async ({ env, request, params, user }) => {
+    requireRole(user, "admin", "office");
+    const p = await env.DB.prepare("SELECT id, name, template_key, data, sort_order FROM form_presets WHERE id = ?").bind(params.id).first();
+    if (!p) throw new HttpError(404, "That preset no longer exists.");
+    const b = await readJson(request).catch(() => ({}));
+    let name = text(b.name, 80) || (p.name + " (copy)").slice(0, 80);
+    for (let i = 2; await env.DB.prepare("SELECT 1 FROM form_presets WHERE template_key = ? AND name = ? COLLATE NOCASE").bind(p.template_key, name).first(); i++) {
+      if (text(b.name, 80)) throw new HttpError(409, `There's already a preset called “${name}”. Choose another name.`);
+      name = (p.name + " (copy " + i + ")").slice(0, 80);
+    }
+    const id = newId("pre");
+    await env.DB.prepare("INSERT INTO form_presets (id, template_key, name, data, sort_order, created_by) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(id, p.template_key, name, p.data, (p.sort_order || 100) + 1, user.id).run();
+    return json({ success: true, id, name }, 201);
   });
 
   router.put("/api/presets/:id", async ({ env, request, params, user }) => {

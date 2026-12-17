@@ -10,7 +10,7 @@
  */
 import { HttpError, json, readJson, nowIso } from "../lib/http.js";
 import { requireRole } from "../lib/auth.js";
-import { INBOX_CATEGORIES, NEEDS_REPLY, inboxSettings, settingsView, saveInboxSettings, testMailbox, inboxCron, usageToday, inboxCounts } from "../lib/inbox.js";
+import { INBOX_CATEGORIES, NEEDS_REPLY, inboxSettings, settingsView, saveInboxSettings, testMailbox, inboxCron, usageToday, inboxCounts, sendReply, replyTarget } from "../lib/inbox.js";
 
 const LIST_COLS = `id, mailbox, mailboxes, received_at, from_email, from_name, subject, category, how, rule, summary, urgent, customer_id, company_id,
   lead_name, lead_phone, lead_email, lead_suburb, lead_service, status, replied_at, done_at, alert_state, alert_error, attachments`;
@@ -47,7 +47,23 @@ export function registerInboxRoutes(router) {
     requireRole(user, "admin");
     const m = await env.DB.prepare("SELECT m.*, c.name AS customer_name, co.name AS company_name FROM inbox_messages m LEFT JOIN customers c ON c.id = m.customer_id LEFT JOIN companies co ON co.id = m.company_id WHERE m.id = ?").bind(params.id).first();
     if (!m) throw new HttpError(404, "That email isn't in Booma's inbox list.");
-    return json({ success: true, message: m, categories: INBOX_CATEGORIES });
+    // Update 123: replies sent from Booma, and what a new reply would start with
+    const { results: replies } = await env.DB.prepare("SELECT r.*, u.name AS sent_by_name FROM inbox_replies r LEFT JOIN users u ON u.id = r.sent_by WHERE r.message_id = ? ORDER BY r.sent_at").bind(m.id).all().catch(() => ({ results: [] }));
+    const s = await inboxSettings(env);
+    const can = s.mailboxes.filter((x) => x.box).map((x) => x.address);
+    const from = m.mailboxes.split(",").find((a) => can.includes(a)) || can[0] || "";
+    const subj = String(m.subject || "").trim();
+    return json({ success: true, message: m, categories: INBOX_CATEGORIES, replies,
+      replyDraft: { from, fromChoices: can, to: replyTarget(m), subject: /^re:/i.test(subj) ? subj : "Re: " + (subj || "your email") } });
+  });
+
+  router.post("/api/inbox/messages/:id/reply", async ({ env, user, params, request }) => {
+    requireRole(user, "admin");
+    const m = await env.DB.prepare("SELECT * FROM inbox_messages WHERE id = ?").bind(params.id).first();
+    if (!m) throw new HttpError(404, "That email isn't in Booma's inbox list.");
+    const b = await readJson(request);
+    try { return json({ success: true, ...(await sendReply(env, user, m, b)) }); }
+    catch (e) { if (e instanceof HttpError) throw e; console.error("Inbox reply", e); throw new HttpError(e.name === "SmtpError" || /mail server|Type|Choose|isn't an email|Who is it/.test(e.message) ? 400 : 502, e.message); }
   });
 
   router.post("/api/inbox/messages/:id", async ({ env, user, params, request }) => {
@@ -98,7 +114,7 @@ export function registerInboxRoutes(router) {
   router.post("/api/inbox/check-now", async ({ env, user }) => {
     requireRole(user, "admin");
     const r = await inboxCron(env, new Date(), { force: true });
-    if (!r.ran) throw new HttpError(400, r.why === "paused" ? "Customer Support is paused on the AI team screen – turn it on first."
+    if (!r.ran) throw new HttpError(400, r.why === "paused" ? "The Inbox Manager (or Customer Support) is paused on the AI team screen – turn it on first."
       : r.why === "busy" ? "A check is already running – try again in a minute." : "Add a mailbox and its password first.");
     return json({ success: true, ...r });
   });

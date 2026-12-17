@@ -296,6 +296,7 @@
   // ---------- autosave ----------
 
   function changed() {
+    if (S.presetEdit) { S.presetEdit.dirty = true; setStatus("Not saved yet"); const n = document.getElementById("presetDirty"); if (n) n.hidden = false; return; } // update 123
     saveLocal();
     setStatus("Unsaved changes…");
     clearTimeout(S.saveTimer);
@@ -426,6 +427,7 @@
   }
 
   async function showEdit(id) {
+    S.presetEdit = null; // update 123
     app.innerHTML = '<p class="muted">Loading report…</p>';
     await me();
     const r = await api("/api/submissions/" + encodeURIComponent(id));
@@ -1072,30 +1074,31 @@
 
   function renderSection(section) {
     if (section.reportOnly) return "";
+    if (S.presetEdit && (section.terms || section.action === "weather")) return ""; // update 123: not kept in a preset
     let inner;
     if (section.terms) {
       inner = renderTerms(S.template.terms) + '<p class="hint">Printed on the report. Version ' + esc(S.template.termsVersion) + ".</p>";
     } else {
-      const visible = section.fields.filter((f) => isVisible(f, S.data) && !f.hidden);
+      const visible = section.fields.filter((f) => isVisible(f, S.data) && !f.hidden && !(S.presetEdit && presetSkips(f)));
       // A section whose questions all depend on an earlier answer stays out of the way until it's needed (update 52).
       if (!visible.length && !section.action) return '<div class="card section" data-section="' + esc(section.id) + '" hidden></div>';
       const compact = visible.every((f) => ["number", "date", "time", "text", "tel", "email"].includes(f.type)) && visible.length > 1;
       const svcPlan = S.template.planAction === "service";
-      inner = (section.action === "plan"
+      inner = (section.action === "plan" && !S.presetEdit
         ? '<div class="weather-bar plan-fill"><label class="sr-only" for="cfPlan">Termite plan</label><select id="cfPlan"><option value="">Loading the customer’s termite plans…</option></select>' +
           '<button type="button" class="btn small primary" data-plan-fill="1">' + (svcPlan ? "Use this plan" : "Fill from the termite plan") + "</button></div>" +
           '<div class="hint">' + (svcPlan ? "Links the plan to this report. Stations and live termite marks on the plan fill the stations and activity areas if they’re empty."
             : "Fills the systems, metres, fill points, collars, stations and product label details. You can change anything afterwards.") + "</div>"
         : "") +
-        (section.action === "program" && S.data.jobKind === "Management program (multiple visits)"
+        (section.action === "program" && !S.presetEdit && S.data.jobKind === "Management program (multiple visits)"
         ? '<div class="weather-bar plan-fill"><label class="sr-only" for="tpProg">Treatment program</label><select id="tpProg"><option value="">Loading programs…</option></select></div><div id="tpProgHist"></div>'
         : "") +
         // Update 97: third party report – past recipients, "Write it up from my notes", and what happens to the proposals.
-        (section.action === "recipient"
+        (section.action === "recipient" && !S.presetEdit
         ? '<div class="weather-bar plan-fill"><label class="sr-only" for="tpPick">Past recipients</label><select id="tpPick"><option value="">Loading past recipients…</option></select></div>' +
           '<div class="hint">Pick an agent or manager you\u2019ve reported to before, or type a new one. New ones are remembered when the report is submitted.</div>'
         : "") +
-        (section.action === "aiDraft"
+        (section.action === "aiDraft" && !S.presetEdit
         ? '<details class="ai-draft"' + (S.aiOpen ? " open" : "") + '><summary>' + icon("sparkle", 16) + " Write it up from my notes</summary>" +
           '<div class="field"><label for="aiNotes">Your notes</label><textarea id="aiNotes" rows="5" data-grow placeholder="e.g. Tenant reported bites in main bedroom for 2 weeks. Found bird mites on window sill + under eaves, myna nest in roof void above bedroom. Removed nest, treated roof void and bedroom. Recommend sealing gap at eave, follow-up in 14 days.">' + esc(S.aiNotes || "") + "</textarea></div>" +
           '<div class="btn-row"><button type="button" class="btn primary small" data-ai-draft="1">Write it up</button>' + (S.aiUndo ? '<button type="button" class="btn small" data-ai-undo="1">Undo</button>' : "") + "</div>" +
@@ -1115,9 +1118,69 @@
     return '<div class="card section" data-section="' + esc(section.id) + '"><h2>' + esc(section.title) + "</h2>" + inner + "</div>";
   }
 
+  // ---- Update 123: preset editor – the normal form, without the customer, dates, photos or signatures ----
+  const presetSkips = (f) => Boolean(f.prefill || f.noPreset || ["photos", "signature", "date", "time"].includes(f.type));
+  function renderPresetForm() {
+    const t = S.template, P = S.presetEdit;
+    app.innerHTML = '<a class="small" href="#/settings/presets">← Presets</a>' +
+      "<h1>" + (P.id ? "Preset: " + esc(P.name) : "New preset") + "</h1>" +
+      '<p class="muted small">' + esc(t.shortTitle) + ". The customer, dates, weather, photos and signatures aren’t part of a preset, so they’re left out here. Reports already started from this preset don’t change.</p>" +
+      '<div class="form-layout"><nav class="form-nav" aria-label="Sections">' + t.sections.filter((x) => !x.reportOnly && !x.terms && x.action !== "weather").map((x) =>
+        '<button type="button" data-jump="' + esc(x.id) + '">' + esc(x.title) + "</button>").join("") + '</nav><div class="form-main"><div id="formErrors"></div>' +
+      t.sections.map(renderSection).join("") + "</div></div>" +
+      '<div class="card" id="presetSaveCard"><h2>Save</h2><p class="small" id="presetDirty"' + (P.dirty ? "" : " hidden") + ' style="color:var(--warn,#b45309)">You have changes that aren’t saved yet.</p>' +
+      (P.id ? '<div class="btn-row"><button type="button" class="btn primary" id="presetSave">Save changes to “' + esc(P.name) + '”</button></div>' : "") +
+      '<div class="weather-bar" style="margin-top:12px"><input type="text" id="presetNewName" placeholder="e.g. General Pest – German Cockroaches" aria-label="Name for the new preset">' +
+      '<button type="button" class="btn' + (P.id ? "" : " primary") + ' small" id="presetSaveAs">Save as a new preset</button></div>' +
+      '<p class="hint">' + (P.id ? "Save as a new preset keeps “" + esc(P.name) + "” as it was and adds a new one with your changes." : "Give it a name and save.") + "</p></div>" +
+      '<div class="submit-bar"><div class="inner"><a class="btn" href="#/settings/presets" id="presetCancel">Cancel</a>' +
+      (P.id ? '<button type="button" class="btn primary" id="presetSaveBar">Save changes</button>' : '<button type="button" class="btn primary" id="presetSaveAsBar">Save as a new preset</button>') + "</div></div>";
+    afterRender();
+  }
+
+  async function showPresetEdit(id, templateKey) {
+    S.sub = null; S.presetEdit = null; setStatus("");
+    await me();
+    if (!isManager()) { app.innerHTML = '<div class="alert">Only the office can change presets.</div>'; return; }
+    app.innerHTML = '<p class="muted">Loading preset…</p>';
+    let preset;
+    try { preset = id ? (await api("/api/presets/" + encodeURIComponent(id) + "/data")).preset : { id: null, name: "", templateKey: templateKey, data: {} }; }
+    catch (e) { app.innerHTML = '<div class="alert">' + esc(e.message) + '</div><a class="btn" href="#/settings/presets">Back to presets</a>'; return; }
+    const [t, p] = await Promise.all([api("/api/forms/templates/" + encodeURIComponent(preset.templateKey)), api("/api/products")]);
+    S.template = t.template; S.products = p.products; S.errors = {}; S.openRow = {}; S.condPick = null; S.certPlans = null; S.programs = null; S.progDecided = true;
+    S.sub = { id: "preset-" + (preset.id || "new"), status: "preset", template_key: preset.templateKey, customer_id: null, company_id: null, data: preset.data };
+    S.data = preset.data || {};
+    S.presetEdit = { id: preset.id, name: preset.name, templateKey: preset.templateKey, dirty: false };
+    if (JSON.stringify(S.template).indexOf('"conditionitems"') !== -1) {
+      try { S.condLib = await api("/api/condition-library"); } catch (e) { S.condLib = null; }
+    }
+    S.companies = []; S.forCompany = false; S.siteNotes = null; S.sites = []; S.agreement = null;
+    if (S.template.key === "termite-inspection-report") setAreaTypes();
+    setStatus(preset.id ? "" : "Not saved yet");
+    renderForm();
+  }
+
+  async function presetSave(asNew) {
+    const P = S.presetEdit; if (!P) return;
+    try {
+      if (asNew) {
+        const name = ((document.getElementById("presetNewName") || {}).value || "").trim();
+        if (!name) { toast("Type a name for the new preset first", 4000); const el = document.getElementById("presetNewName"); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } return; }
+        const r = await api("/api/presets", { method: "POST", body: { name: name, templateKey: P.templateKey, data: S.data, asNew: true } });
+        P.dirty = false; toast("Saved as a new preset: “" + name + "”" + (P.id ? ". “" + P.name + "” is unchanged." : ""), 4500);
+        location.hash = "#/preset/" + r.id;
+      } else {
+        await api("/api/presets/" + encodeURIComponent(P.id) + "/data", { method: "PUT", body: { data: S.data } });
+        P.dirty = false; setStatus("Saved"); toast("“" + P.name + "” saved", 3000);
+        const n = document.getElementById("presetDirty"); if (n) n.hidden = true;
+      }
+    } catch (e) { toast(e.message, 6000); }
+  }
+
   function renderForm() {
     stopSpeech();
     const t = S.template;
+    if (S.presetEdit) { renderPresetForm(); return; } // update 123
     app.innerHTML =
       "<h1>" + esc(t.shortTitle) + "</h1>" +
       '<p class="muted small">' + (S.data.clientName ? custLink(S.data.clientName, S.sub && S.sub.customer_id) : "No customer") + (S.data.siteAddress ? " · " + esc(S.data.siteAddress) : "") + "</p>" +
@@ -1810,6 +1873,8 @@
     if (t.hasAttribute("data-ai-draft")) { aiDraft(t); return; }   // update 97
     if (t.hasAttribute("data-ai-undo")) { aiUndo(); return; }
     if (t.id === "submitBtn") { submit(t); return; }
+    if (t.id === "presetSave" || t.id === "presetSaveBar") { presetSave(false); return; } // update 123
+    if (t.id === "presetSaveAs" || t.id === "presetSaveAsBar") { presetSave(true); return; }
     if (t.id === "savePreset") {
       const name = (document.getElementById("presetName").value || "").trim();
       if (!name) { toast("Type a name for the preset"); return; }
@@ -3993,10 +4058,13 @@
     const r = { presets: [].concat.apply([], sets.map((x) => x.presets)) };
     body.innerHTML =
       '<div class="card"><h2>Presets</h2>' +
-      '<p class="hint" style="margin-top:0">To change what a preset fills in: start a new report from it, adjust the answers, then use <strong>Save as preset</strong> at the bottom of the form with the same name. Then delete that test draft.</p>' +
+      '<p class="hint" style="margin-top:0"><strong>Edit</strong> opens the preset in the form: change it and Save, or <strong>Save as a new preset</strong> (e.g. General Pest – German Cockroaches) to keep the original as it is. <strong>Copy</strong> makes a duplicate to change.</p>' +
+      '<div class="btn-row" style="flex-wrap:wrap;margin-bottom:10px">' + Object.keys(FORM_NAMES).map((k) => '<a class="btn small" href="#/preset/new/' + esc(k) + '">+ ' + esc(FORM_NAMES[k]) + " preset</a>").join("") + "</div>" +
       (r.presets.length ? '<ul class="list">' + r.presets.map((p) =>
         '<li><div class="settings-item"><div><strong>' + esc(p.name) + '</strong><div class="meta">' + esc(FORM_NAMES[p.template_key] || "") + " · updated " + esc(fmtDate(p.updated_at)) + "</div></div>" +
-        '<div class="btn-row" style="flex-wrap:nowrap"><a class="btn small" href="#/new/' + esc(p.template_key) + "?preset=" + esc(p.id) + '">Try it</a>' +
+        '<div class="btn-row" style="flex-wrap:wrap;justify-content:flex-end"><a class="btn small primary" href="#/preset/' + esc(p.id) + '">Edit</a>' +
+        '<button type="button" class="btn small" data-copy-preset="' + esc(p.id) + '">Copy</button>' +
+        '<a class="btn small" href="#/new/' + esc(p.template_key) + "?preset=" + esc(p.id) + '">Try it</a>' +
         '<button type="button" class="btn small" data-rename-preset="' + esc(p.id) + '" data-name="' + esc(p.name) + '">Rename</button>' +
         '<button type="button" class="btn small danger" data-delete-preset="' + esc(p.id) + '">Delete</button></div></div><div class="edit-slot"></div></li>'
       ).join("") + "</ul>" : '<p class="muted small">No presets yet. Fill in a report and use Save as preset at the bottom of the form.</p>') + "</div>";
@@ -4011,6 +4079,12 @@
         return;
       }
       if (b.hasAttribute("data-cancel-form")) { b.closest("form").remove(); return; }
+      if (b.hasAttribute("data-copy-preset")) { // update 123
+        b.disabled = true;
+        try { const r = await api("/api/presets/" + encodeURIComponent(b.getAttribute("data-copy-preset")) + "/copy", { method: "POST", body: {} }); toast("Copied as “" + r.name + "” – rename it and change what you need", 4500); location.hash = "#/preset/" + r.id; }
+        catch (e) { b.disabled = false; toast(e.message, 5000); }
+        return;
+      }
       if (b.hasAttribute("data-delete-preset")) {
         if (!confirmInline(b, "Tap again")) return;
         try { await api("/api/presets/" + encodeURIComponent(b.getAttribute("data-delete-preset")), { method: "DELETE" }); toast("Preset deleted"); settingsPresets(body); }
@@ -12187,12 +12261,17 @@
       can: ["Read sales invoices, bills, credit notes and spend/receive money from Xero (read-only)", "Count only Booma Pest Control (by your Xero tracking category)", "Show income for the financial year and an estimate of GST owing", "Read Booma's own invoices and work not yet billed", "Flag costs that jumped, overdue bills and regular payments"],
       cant: ["Pay bills or move money", "Lodge a BAS or tell you what to lodge (it's an estimate for your BAS agent to confirm)", "Post or approve pay runs", "Create, change or reconcile anything in Xero", "Change account codes (account 201 stays as it is)"],
       will: ["Draft reminders for overdue customer invoices, for you to approve", "A weekly money summary for Barry"] },
-    support: { name: "Customer Support", job: "Inbox & replies", line: "Watches your mailboxes so nothing slips through", color: "#7C3AED", status: "partly", reports: "barry",
-      live: [["#/inbox/waiting", "Emails waiting for a reply"], ["#/inbox", "Inbox – what needs you"], ["#/inbox/settings", "Inbox settings"]],
+    support: { name: "Customer Support", job: "Service & replies", line: "Team lead for the Inbox Manager and Lead Agent", color: "#7C3AED", status: "partly", reports: "barry",
+      live: [["#/inbox/waiting", "Emails waiting for a reply"], ["#/ai-team/inbox", "Inbox Manager"], ["#/ai-team/lead", "Lead Agent"]],
       waitKey: "support", waitText: "Emails waiting more than a day for a reply",
-      can: ["Check your business mailboxes every 5 minutes (only new mail is read)", "Sort each email: lead, customer, company work, bill, marketing, notice, spam", "Spot emails waiting too long for an answer, and see replies sent from Outlook"],
-      cant: ["Send, move, delete or mark any email as read (watch only for now)", "Send anything to customers", "Use an AI outside your Cloudflare account"],
-      will: ["File marketing and notices into folders, with undo (next update)", "Draft replies in your voice into Outlook's Drafts (after that)"] },
+      can: ["Look after everyone who contacts you, through the Inbox Manager and the Lead Agent", "Pausing Customer Support also pauses the inbox checks"],
+      cant: ["Send anything without you pressing Send"] },
+    inbox: { name: "Inbox Manager", job: "Email inboxes", line: "Watches your mailboxes so nothing slips through", color: "#7C3AED", status: "partly", reports: "support",
+      live: [["#/inbox", "Inbox – what needs you"], ["#/inbox/waiting", "Waiting for a reply"], ["#/inbox/settings", "Inbox settings"]],
+      waitKey: "inbox", waitText: "Emails waiting more than a day for a reply",
+      can: ["Check your business mailboxes every 5 minutes (only new mail is read)", "Sort each email: lead, customer, company work, bill, marketing, notice, spam", "Show who’s waiting for a reply, and see replies sent from Outlook", "Send a reply you typed, from your own mailbox, when you press Send (a copy goes in Sent)"],
+      cant: ["Send anything on its own", "Move, delete or mark emails as read (watch only for now)", "Use an AI outside your Cloudflare account"],
+      will: ["File marketing and notices into folders, with undo", "Draft replies in your voice for you to check and send"] },
     lead: { name: "Lead Agent", job: "New enquiries", color: "#7C3AED", status: "partly", reports: "support",
       live: [["#/inbox/leads", "Leads from email"], ["#/lead-sources", "Lead sources report"]],
       waitKey: "lead", waitText: "New leads by email not answered",
@@ -12272,7 +12351,7 @@
         '<div class="muted small">To ' + esc(m.mailboxes.split(",").map((x) => x.split("@")[0] + "@").join(", ")) + (m.alert_state === "failed" ? ' · <span style="color:var(--danger,#b91c1c)">Text to you failed: ' + esc(m.alert_error || "") + "</span>" : m.alert_state === "sent" ? " · texted you" : m.alert_state === "pending" ? " · text waiting (quiet hours)" : "") + "</div></a></li>";
     };
     const empty = { needs: "Nothing needs you. New leads and emails waiting for a reply show here.", leads: "No leads by email in the last 60 days.", waiting: "No one has been waiting more than " + d.settings.waitHours + " hours.", filed: "Nothing sorted away yet.", all: "No emails yet." }[view];
-    app.innerHTML = '<h1>Inbox</h1><p class="muted small">Customer Support and the Lead Agent read your business mailboxes and sort what came in. Tap an email to read it, change how it was sorted, or mark it done.</p>' +
+    app.innerHTML = '<h1>Inbox</h1><p class="muted small">The Inbox Manager reads your business mailboxes and sorts what came in. Tap an email to read it, reply, change how it was sorted, or mark it done.</p>' +
       status + tabs + (week ? '<div class="btn-row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">' + week + "</div>" : "") +
       '<div class="card">' + (d.rows.length ? '<ul class="list ibx-list">' + d.rows.map(row).join("") + "</ul>" : '<p class="muted">' + esc(empty) + "</p>") + "</div>";
     const now = document.getElementById("ibxNow");
@@ -12280,6 +12359,42 @@
       now.disabled = true; now.textContent = "Checking…";
       try { const r = await api("/api/inbox/check-now", { method: "POST", body: {} }); toast(r.newEmails ? r.newEmails + " new email" + (r.newEmails === 1 ? "" : "s") + (r.leads ? ", " + r.leads + " lead" + (r.leads === 1 ? "" : "s") : "") : "Checked – nothing new.", 4000); showInbox(view, params); }
       catch (e) { now.disabled = false; now.textContent = "Check now"; toast(e.message, 6000); }
+    };
+  }
+
+  // Update 123: reply from Booma, sent through your own mailbox (a copy goes in its Sent folder).
+  function ibxReplyCard(d) {
+    const r = d.replyDraft || {}, past = d.replies || [];
+    const sent = past.map((x) => '<div class="ibx-sent"><div class="muted small">' + esc((x.sent_by_name || "You") + " replied " + ibxAgo(x.sent_at) + " from " + x.mailbox + " to " + x.to_addr + (x.cc_addr ? ", cc " + x.cc_addr : "")) +
+      (x.saved_to_sent ? " · in Sent" : "") + "</div>" + (x.note ? '<div class="small" style="color:var(--warn,#b45309)">' + esc(x.note) + "</div>" : "") + '<div class="ibx-sent-body">' + esc(x.body).replace(/\n/g, "<br>") + "</div></div>").join("");
+    if (!r.fromChoices || !r.fromChoices.length) return '<div class="card"><h2>Reply</h2>' + sent + '<p class="muted small">Save a mailbox password in Inbox settings to reply from here.</p></div>';
+    return '<div class="card" id="ibxReply"><h2>' + (past.length ? "Replies" : "Reply") + "</h2>" + sent +
+      '<div class="grid2"><label>From<select id="rpFrom">' + r.fromChoices.map((a) => '<option' + (a === r.from ? " selected" : "") + ">" + esc(a) + "</option>").join("") + "</select></label>" +
+      '<label>To<input id="rpTo" type="email" multiple value="' + esc(r.to || "") + '" placeholder="their email address"></label></div>' +
+      '<details class="small"><summary>Cc</summary><input id="rpCc" type="text" placeholder="other addresses, separated by commas"></details>' +
+      '<label>Subject<input id="rpSubj" value="' + esc(r.subject || "") + '"></label>' +
+      '<label>Message<textarea id="rpBody" rows="8" data-grow placeholder="Type your reply…"></textarea></label>' +
+      '<p class="hint">Your email signature is added at the bottom. It’s sent from the mailbox above, the same as from Outlook, and a copy goes in its Sent folder.</p>' +
+      '<div class="btn-row"><button type="button" class="btn primary" id="rpSend">Send reply</button><span class="muted small" id="rpOut"></span></div></div>';
+  }
+  function wireIbxReply(id) {
+    const send = document.getElementById("rpSend"); if (!send) return;
+    const box = document.getElementById("rpBody");
+    const keyName = "booma.reply." + id;
+    try { const saved = sessionStorage.getItem(keyName); if (saved) box.value = saved; } catch (e) { /* storage off */ }
+    box.addEventListener("input", () => { try { sessionStorage.setItem(keyName, box.value); } catch (e) { /* storage off */ } });
+    send.onclick = async () => {
+      const body = { from: document.getElementById("rpFrom").value, to: document.getElementById("rpTo").value, cc: document.getElementById("rpCc").value, subject: document.getElementById("rpSubj").value, text: box.value };
+      if (!body.text.trim()) { toast("Type your reply first", 3000); box.focus(); return; }
+      if (!body.to.trim()) { toast("Who is it to? Type their email address.", 4000); document.getElementById("rpTo").focus(); return; }
+      if (!confirmInline(send, "Tap again to send to " + body.to)) return;
+      send.disabled = true; document.getElementById("rpOut").textContent = "Sending…";
+      try {
+        const r = await api("/api/inbox/messages/" + encodeURIComponent(id) + "/reply", { method: "POST", body: body });
+        try { sessionStorage.removeItem(keyName); } catch (e) { /* storage off */ }
+        toast("Sent to " + r.to.join(", ") + (r.note ? ". " + r.note : ""), r.note ? 8000 : 3500);
+        showInboxMessage(id);
+      } catch (e) { send.disabled = false; document.getElementById("rpOut").textContent = ""; toast(e.message, 8000); }
     };
   }
 
@@ -12296,7 +12411,7 @@
     const when = new Date(m.received_at).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
     const howText = { rule: "by a rule", ai: "by AI", manual: "by you", cap: "not sorted – today's AI limit was reached", ai_failed: "not sorted – the AI didn't answer" }[m.how] || m.how;
     const stText = { open: m.category === "lead" || ["customer", "company", "other"].includes(m.category) ? "Waiting for a reply" : "Open", replied: "Replied" + (m.replied_at ? " " + ibxAgo(m.replied_at) : ""), done: "Marked done", filed: "Nothing to do" }[m.status];
-    const lead = m.category === "lead" ? '<div class="card"><h2>Lead</h2><ul class="list plain">' +
+    const lead = m.category === "lead" ? '<div class="card"><h2>Lead</h2><ul class="list plain ibx-lead">' +
       [["Name", m.lead_name], ["Phone", m.lead_phone ? '<a href="tel:' + esc(m.lead_phone.replace(/\s/g, "")) + '">' + esc(m.lead_phone) + "</a>" : ""], ["Email", m.lead_email ? '<a href="mailto:' + esc(m.lead_email) + '">' + esc(m.lead_email) + "</a>" : ""],
         ["Suburb", m.lead_suburb], ["Wants", m.lead_service]].filter((x) => x[1]).map((x) => '<li><div class="settings-item"><span class="muted">' + x[0] + "</span><span>" + (x[0] === "Phone" || x[0] === "Email" ? x[1] : esc(x[1])) + "</span></div></li>").join("") +
       "</ul>" + (m.customer_id ? '<p><a class="btn small" href="#/customers/' + encodeURIComponent(m.customer_id) + '">Open customer</a> <span class="muted small">Added to HighLevel. Set “How did they find us?” on their page.</span></p>' : '<p class="hint">Not added to HighLevel' + (m.lead_email || m.lead_phone ? " (check Inbox settings › Add new leads to HighLevel)" : " – no email or phone was found in it") + ".</p>") +
@@ -12309,8 +12424,10 @@
       '<div class="btn-row" style="flex-wrap:wrap;gap:8px;align-items:center">' + (m.status === "open" ? '<button type="button" class="btn primary small" id="ibxDone">Mark done</button>' : m.status === "done" || m.status === "replied" ? '<button type="button" class="btn small" id="ibxOpen">Not done yet</button>' : "") +
       '<label class="small">This is: <select id="ibxCat">' + Object.entries(cats).map(([k, v]) => '<option value="' + k + '"' + (k === m.category ? " selected" : "") + ">" + esc(v) + "</option>").join("") + "</select></label></div></div>" + lead +
       '<div class="card"><h2>The email</h2><div class="ibx-body">' + esc(m.snippet || "(no text)").replace(/\n/g, "<br>") + "</div>" +
-      (m.attachments ? '<p class="muted small">Attachments: ' + esc(m.attachments) + "</p>" : "") + '<p class="hint">Earlier messages quoted underneath are left out. Reply from Outlook – Booma sees the reply in your Sent folder and takes it off the waiting list.</p></div>';
+      (m.attachments ? '<p class="muted small">Attachments: ' + esc(m.attachments) + "</p>" : "") + '<p class="hint">Earlier messages quoted underneath are left out. Replies sent from Outlook are seen in your Sent folder and take it off the waiting list too.</p></div>' +
+      ibxReplyCard(d);
     const post = async (body, msg) => { try { await api("/api/inbox/messages/" + encodeURIComponent(id), { method: "POST", body }); toast(msg, 2500); showInboxMessage(id); } catch (e) { toast(e.message, 6000); } };
+    wireIbxReply(id);
     const done = document.getElementById("ibxDone"); if (done) done.onclick = () => post({ status: "done" }, "Marked done.");
     const op = document.getElementById("ibxOpen"); if (op) op.onclick = () => post({ status: "open" }, "Back on the list.");
     document.getElementById("ibxCat").onchange = (ev) => post({ category: ev.target.value }, "Changed to " + cats[ev.target.value] + ".");
@@ -12335,8 +12452,9 @@
     app.innerHTML = '<a class="small" href="#/inbox">← Inbox</a><h1>Inbox settings</h1>' +
       '<div class="card"><h2>Mailboxes</h2><p class="muted small">The same address and password you use in Outlook. Passwords are stored encrypted and only used to read the mailbox – they’re never shown again or sent anywhere else. Type them here only, never in a chat.</p>' +
       '<div id="ibxBoxes">' + boxes.map(boxRow).join("") + '</div><button type="button" class="btn small" id="ibxAdd"' + (boxes.length >= 5 ? " hidden" : "") + ">+ Another mailbox</button>" +
-      '<div class="grid2" style="margin-top:12px"><label>Mail server<input id="ibxServer" value="' + esc(s.server) + '"></label><label>Port (SSL)<input id="ibxPort" type="number" value="' + esc(s.port) + '"></label></div>' +
-      '<p class="hint">VentraIP: server ventraip.email, port 993.</p></div>' +
+      '<div class="grid2" style="margin-top:12px"><label>Mail server<input id="ibxServer" value="' + esc(s.server) + '"></label><label>Reading port (IMAP, SSL)<input id="ibxPort" type="number" value="' + esc(s.port) + '"></label></div>' +
+      '<div class="grid2"><span></span><label>Sending port (SMTP, SSL)<input id="ibxSmtpPort" type="number" value="' + esc(s.smtpPort || 465) + '"></label></div>' +
+      '<p class="hint">VentraIP: server ventraip.email, reading 993, sending 465. Sending is only used when you press Send on a reply.</p></div>' +
       '<div class="card"><h2>Leads</h2><p class="muted small">Text a new lead to:</p>' + (d.admins.map((a) => '<label class="check"><input type="checkbox" data-alert="' + esc(a.id) + '"' + (s.alertUserIds.includes(a.id) || (!s.alertUserIds.length && a === d.admins[0]) ? " checked" : "") + "> " + esc(a.name) +
         (a.hasPhone ? "" : ' <span class="pill warn">No mobile saved – add it in Settings › Users</span>') + "</label>").join("")) +
       '<label class="check"><input type="checkbox" id="ibxQuiet"' + (s.quietHours ? " checked" : "") + "> Don’t text between 9pm and 6am (sent at 6am instead)</label>" +
@@ -12355,7 +12473,7 @@
     };
     const collect = () => ({
       mailboxes: [...document.querySelectorAll(".ibx-box")].map((b) => ({ address: b.querySelector('[data-f="address"]').value.trim(), password: b.querySelector('[data-f="password"]').value, on: b.querySelector('[data-f="on"]').checked })).filter((m) => m.address),
-      server: document.getElementById("ibxServer").value.trim(), port: Number(document.getElementById("ibxPort").value),
+      server: document.getElementById("ibxServer").value.trim(), port: Number(document.getElementById("ibxPort").value), smtpPort: Number(document.getElementById("ibxSmtpPort").value),
       alertUserIds: [...document.querySelectorAll("[data-alert]")].filter((x) => x.checked).map((x) => x.dataset.alert),
       quietHours: document.getElementById("ibxQuiet").checked, createContacts: document.getElementById("ibxContacts").checked,
       on: document.getElementById("ibxOn").checked, waitHours: Number(document.getElementById("ibxWait").value), aiDailyCap: Number(document.getElementById("ibxCap").value)
@@ -12368,7 +12486,8 @@
     app.querySelectorAll("[data-test]").forEach((btn) => btn.onclick = async () => {
       const out = btn.parentElement.querySelector("[data-out]");
       btn.disabled = true; out.textContent = "Connecting…";
-      try { const r = await api("/api/inbox/test", { method: "POST", body: { address: btn.dataset.test } }); out.textContent = "Connected ✓ " + r.messages + " emails in the inbox" + (r.sentFolder ? " · Sent folder: " + r.sentFolder : " · no Sent folder found"); }
+      try { const r = await api("/api/inbox/test", { method: "POST", body: { address: btn.dataset.test } }); out.textContent = "Connected ✓ " + r.messages + " emails in the inbox" + (r.sentFolder ? " · Sent folder: " + r.sentFolder : " · no Sent folder found") +
+        (r.sending && r.sending.ok ? " · Sending ✓" : r.sending ? " · Sending ✗ " + r.sending.error : ""); }
       catch (e) { out.textContent = e.message; }
       btn.disabled = false;
     });
@@ -12392,7 +12511,7 @@
       '<div class="ag-two"><div class="card"><h2>Waiting for you</h2><ul class="list attention">' +
       waitRow("marketing", w.marketing || 0, "photos waiting for a post") + waitRow("video", w.video || 0, "videos waiting for clips") +
       waitRow("operations", w.operations || 0, "SOP drafts not published") +
-      waitRow("lead", w.lead || 0, "new leads by email not answered") + waitRow("support", w.support || 0, "emails waiting more than a day") + "</ul></div>" +
+      waitRow("lead", w.lead || 0, "new leads by email not answered") + waitRow("inbox", w.inbox || 0, "emails waiting more than a day") + "</ul></div>" +
       '<div class="card"><h2>Rules every agent follows</h2><ul class="ag-rules"><li>Drafts first. You approve anything that goes out.</li><li>Read-only access to only what its job needs.</li>' +
       "<li>Never pays, posts pay runs or moves money.</li><li>Reports up the chart to Barry, then to you.</li><li>You can pause any agent at any time.</li></ul></div></div>";
   }
@@ -12423,7 +12542,7 @@
         (rows.length ? '<ul class="list attention">' + rows.map((r) => '<li><a href="' + r[2] + '"><span class="count ' + r[4] + '">' + r[0] + '</span><span class="what">' + esc(r[1]) + '</span><span class="go">' + r[3] + "</span></a></li>").join("") + "</ul>"
           : '<p class="muted small">Nothing needs you right now.</p>') + "</div>" +
         '<div class="card"><h2>Waiting for you</h2><ul class="list attention">' +
-        [["lead", w.lead, "new leads by email not answered"], ["support", w.support, "emails waiting more than a day"], ["marketing", w.marketing, "photos waiting for a post"], ["video", w.video, "videos waiting for clips"], ["operations", w.operations, "SOP drafts not published"]].map((x) =>
+        [["lead", w.lead, "new leads by email not answered"], ["inbox", w.inbox, "emails waiting more than a day"], ["marketing", w.marketing, "photos waiting for a post"], ["video", w.video, "videos waiting for clips"], ["operations", w.operations, "SOP drafts not published"]].map((x) =>
           '<li><a href="#/ai-team/' + x[0] + '"><span class="count ' + (x[1] ? "warn" : "") + '">' + (x[1] || 0) + '</span><span class="what">' + agentPic(x[0], 28) + " <strong>" + esc(AGENTS[x[0]].name) + "</strong> · " + esc(x[2]) + '</span><span class="go">Open</span></a></li>').join("") +
         '</ul><h2 style="margin-top:14px">What Barry checked</h2><ul class="list plain">' +
         ["Reports, invoices and quotes", "Jobs, To do and recurring visits", "Leads and emails waiting (Inbox)", "Socials, SOPs and HR", "What each agent is waiting on"].map((x) => '<li class="settings-item"><span>' + esc(x) + '</span><span class="muted small">' + at + "</span></li>").join("") +
@@ -12594,7 +12713,8 @@
     // editors get a middle width with a section list; small screens stay centred.
     const wideScreens = ["", "customers", "customer", "quotes", "invoices", "reports", "services-due", "register", "jobs", "payments", "settings", "schedule", "team", "timesheets", "logbook",
       "todo", "leave", "payroll", "social", "best-order", "activity", "customer-report", "ai-team", "revenue", "lead-sources", "inbox"]; // update 106 (+116): more lists use the full width
-    const midScreens = ["new", "edit", "invoice", "quote", "done", "more"];
+    const midScreens = ["new", "edit", "invoice", "quote", "done", "more", "preset"];
+    if (parts[0] !== "preset" && S.presetEdit) { S.presetEdit = null; S.sub = null; } // update 123: leaving the preset editor
     const listOnly = ["incidents", "hazchem"].indexOf(parts[0]) !== -1 && !parts[1]; // update 106: their lists are wide, their forms stay readable
     if ((wideScreens.indexOf(parts[0] || "") !== -1 || listOnly) && !(parts[0] === "customer" && parts[1] === "new")) app.classList.add("wide");
     else if (midScreens.indexOf(parts[0]) !== -1) app.classList.add("mid");
@@ -12608,6 +12728,7 @@
     try {
       if (parts[0] === "new" && parts[1]) return await showNew(parts[1], params);
       if (parts[0] === "edit" && parts[1]) return await showEdit(parts[1]);
+      if (parts[0] === "preset") return parts[1] === "new" ? await showPresetEdit(null, parts[2]) : await showPresetEdit(parts[1]); // update 123
       if (parts[0] === "done" && parts[1]) return await showDone(parts[1]);
       if (parts[0] === "settings") return await showSettings(parts[1] || "", parts[2]);
       if (parts[0] === "start") return await showStart(params);
